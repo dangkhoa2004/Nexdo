@@ -14,7 +14,6 @@ import {
   LayoutDashboard,
   CalendarRange,
   Brain,
-  ChartNoAxesColumnIncreasing,
   Search,
   Trash2,
 } from "lucide-react";
@@ -41,7 +40,6 @@ const messages = defineMessages({
       all: "All Tasks",
       completed: "Completed",
       calendar: "Calendar",
-      workload: "Workload calendar",
       planning: "Smart planning",
       day: "Day View",
       week: "Week View",
@@ -67,7 +65,6 @@ const messages = defineMessages({
       all: "Tất cả công việc",
       completed: "Đã hoàn thành",
       calendar: "Lịch",
-      workload: "Lịch khối lượng",
       planning: "Lập kế hoạch thông minh",
       day: "Xem theo ngày",
       week: "Xem theo tuần",
@@ -93,7 +90,6 @@ const messages = defineMessages({
       all: "全部任务",
       completed: "已完成",
       calendar: "日历",
-      workload: "工作量日历",
       planning: "智能规划",
       day: "日视图",
       week: "周视图",
@@ -174,7 +170,6 @@ const CALENDAR_VIEWS: NavItem[] = [
 ];
 
 const TAIL: NavItem[] = [
-  { to: "/workload", label: "workload", icon: ChartNoAxesColumnIncreasing },
   { to: "/planning", label: "planning", icon: Brain },
   // Project detail pages have their own links below, so "Projects" only matches the list.
   { to: "/projects", label: "projects", icon: Folder, match: pathIs("/projects") },
@@ -224,10 +219,23 @@ export function Sidebar({ onCommands }: { onCommands?: () => void }) {
       </div>
 
       {onCommands && (
-        <button type="button" onClick={onCommands} title="Ctrl+K" aria-label={planning.palette}
-          className={cn("nav-item flex items-center gap-3 rounded-(--radius-control) py-2 text-sm", collapsed ? "justify-center" : "px-3")}>
+        <button
+          type="button"
+          onClick={onCommands}
+          title="Ctrl+K"
+          aria-label={planning.palette}
+          className={cn(
+            "nav-item flex items-center gap-3 rounded-(--radius-control) py-2 text-sm",
+            collapsed ? "justify-center" : "px-3",
+          )}
+        >
           <Search size={16} aria-hidden="true" />
-          {!collapsed && <><span className="flex-1 text-left">{planning.palette}</span><kbd className="text-xs text-text-muted">Ctrl K</kbd></>}
+          {!collapsed && (
+            <>
+              <span className="flex-1 text-left">{planning.palette}</span>
+              <kbd className="text-xs text-text-muted">Ctrl K</kbd>
+            </>
+          )}
         </button>
       )}
 

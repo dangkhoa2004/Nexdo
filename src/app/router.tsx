@@ -50,9 +50,6 @@ const SettingsPage = lazy(() =>
 const PlanningPage = lazy(() =>
   import("@/features/planning/PlanningPage").then((m) => ({ default: m.PlanningPage })),
 );
-const WorkloadPage = lazy(() =>
-  import("@/features/planning/WorkloadPage").then((m) => ({ default: m.WorkloadPage })),
-);
 const FocusReportsPage = lazy(() =>
   import("@/features/planning/FocusReport").then((m) => ({ default: m.FocusReportsPage })),
 );
@@ -77,7 +74,6 @@ export const appRoutes: RouteObject[] = [
       { path: "/trash", element: <TrashPage /> },
       { path: "/calendar", element: <CalendarPage /> },
       { path: "/planning", element: <PlanningPage /> },
-      { path: "/workload", element: <WorkloadPage /> },
       { path: "/focus-report", element: <FocusReportsPage /> },
       { path: "/projects", element: <ProjectsPage /> },
       { path: "/projects/:projectId", element: <ProjectDetailPage /> },

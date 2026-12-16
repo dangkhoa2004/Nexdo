@@ -109,9 +109,8 @@ describe("app UI", () => {
     expect(await screen.findByRole("heading", { name: "Smart planning" })).toBeInTheDocument();
   });
 
-  it("persists the daily energy setting and opens the workload calendar", async () => {
+  it("persists the daily energy setting", async () => {
     const ctx = await renderApp("/planning");
-    const user = userEvent.setup();
     await screen.findByLabelText("Today's energy");
     const nativeSelect = document.querySelector('select[aria-hidden="true"]');
     expect(nativeSelect).not.toBeNull();
@@ -119,8 +118,6 @@ describe("app UI", () => {
     await waitFor(async () => {
       expect(await ctx.repos.settings.getRaw("smart-planning")).toContain('"energy":"low"');
     });
-    await user.click(await screen.findByRole("link", { name: "Workload calendar" }));
-    expect(await screen.findByRole("grid", { name: "Workload calendar" })).toBeInTheDocument();
   });
 
   it("restores a deleted task from the trash", async () => {

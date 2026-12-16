@@ -48,10 +48,6 @@ export function workloadMinutes(task: Task): number {
   return 30;
 }
 
-export function workloadLevel(minutes: number): "none" | "low" | "medium" | "high" {
-  return minutes <= 0 ? "none" : minutes <= 120 ? "low" : minutes <= 240 ? "medium" : "high";
-}
-
 export function dailyLoads(tasks: Task[]): Map<string, number> {
   const result = new Map<string, number>();
   for (const task of tasks) {

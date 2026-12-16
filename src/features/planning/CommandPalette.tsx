@@ -51,8 +51,7 @@ function PaletteContent({ close }: { close: () => void }) {
         [t.stats, "/statistics"],
         [t.settings, "/settings"],
         [t.planning, "/planning"],
-        [t.workload, "/workload"],
-      [t.trash, "/trash"],
+        [t.trash, "/trash"],
         [t.reports, "/focus-report"],
       ] as const
     ).map(([label, path]) => ({

@@ -4,7 +4,6 @@ import {
   focusHours,
   parsePlanningState,
   suggestTasks,
-  workloadLevel,
   workloadMinutes,
 } from "@/domain/planning";
 import type { FocusSession, Task } from "@/domain/types";
@@ -37,7 +36,7 @@ function task(over: Partial<Task> = {}): Task {
 }
 
 describe("smart planning", () => {
-  it("uses scheduled duration and excludes closed and undated tasks from the calendar", () => {
+  it("uses scheduled duration and excludes closed and undated tasks from daily loads", () => {
     const timed = task({ dueDate: "2026-12-16", dueTime: "09:00", endTime: "10:30" });
     expect(workloadMinutes(timed)).toBe(90);
     expect(workloadMinutes(task())).toBe(30);
@@ -46,13 +45,6 @@ describe("smart planning", () => {
         "2026-12-16",
       ),
     ).toBe(90);
-    expect([0, 120, 121, 240, 241].map(workloadLevel)).toEqual([
-      "none",
-      "low",
-      "medium",
-      "medium",
-      "high",
-    ]);
   });
 
   it("resets daily energy and retains task requirements", () => {
