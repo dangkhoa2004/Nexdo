@@ -284,6 +284,20 @@ function SettingsForm({ settings }: { settings: AppSettings }) {
           }}
         />
         <ToggleRow
+          label={t.snowfall}
+          checked={settings.snowfall}
+          onChange={(snowfall) => {
+            put({ snowfall });
+          }}
+        />
+        <ToggleRow
+          label={t.christmasDecor}
+          checked={settings.christmasDecor}
+          onChange={(christmasDecor) => {
+            put({ christmasDecor });
+          }}
+        />
+        <ToggleRow
           label={t.focusNotify}
           checked={settings.focusNotifications}
           onChange={(focusNotifications) => {

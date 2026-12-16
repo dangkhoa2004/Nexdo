@@ -6,7 +6,7 @@
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run typecheck`      | Passes                                                                                                                                                   |
 | `npm run lint`           | 0 errors, 18 warnings (React Fast Refresh notices for files that export helpers or message catalogs alongside components, and two hook-dependency notes) |
-| `npm test`               | 13 files, 120 tests passing                                                                                                                              |
+| `npm test`               | 14 files, 122 tests passing                                                                                                                              |
 | `npx tauri build`        | Passes; `Nexdo_0.1.0_x64-setup.exe` (1.72 MiB) and the MSI (2.34 MiB)                                                                                    |
 | `cargo test` (src-tauri) | 6 tests passing                                                                                                                                          |
 

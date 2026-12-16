@@ -230,6 +230,10 @@ export interface AppSettings {
   longBreakMin: number;
   longBreakEvery: number;
   focusNotifications: boolean;
+  /** Falling snow over the whole window. */
+  snowfall: boolean;
+  /** Christmas artwork in the corners of the window. */
+  christmasDecor: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -250,4 +254,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   longBreakMin: 15,
   longBreakEvery: 4,
   focusNotifications: true,
+  snowfall: true,
+  christmasDecor: true,
 };

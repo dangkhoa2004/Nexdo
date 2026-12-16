@@ -24,6 +24,10 @@ import { IconButton } from "@/components/ui/primitives";
 import { defineMessages } from "@/i18n/core";
 import { useMessages } from "@/i18n/react";
 import { planningMessages } from "@/features/planning/messages";
+import { useSettings } from "@/hooks/use-settings";
+import { DEFAULT_SETTINGS } from "@/domain/types";
+import tree from "@/assets/christmas/tree.webp";
+import gift from "@/assets/christmas/gift.webp";
 
 const messages = defineMessages({
   en: {
@@ -181,6 +185,8 @@ const TAIL: NavItem[] = [
 
 export function Sidebar({ onCommands }: { onCommands?: () => void }) {
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
+  const { data: settings } = useSettings();
+  const christmas = settings?.christmasDecor ?? DEFAULT_SETTINGS.christmasDecor;
   const toggle = useUiStore((s) => s.toggleSidebar);
   const t = useMessages(messages);
   const planning = useMessages(planningMessages);
@@ -197,7 +203,7 @@ export function Sidebar({ onCommands }: { onCommands?: () => void }) {
       className={cn(
         "glass scrollbar-none flex h-full shrink-0 flex-col gap-0.5 overflow-y-auto rounded-(--radius-card) py-3",
         "transition-[width,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-        collapsed ? "w-16 px-2" : "w-60 px-3",
+        collapsed ? "w-16 px-2" : "w-64 px-3",
       )}
     >
       <div
@@ -292,6 +298,7 @@ export function Sidebar({ onCommands }: { onCommands?: () => void }) {
           })}
         </>
       ) : null}
+      {!collapsed && christmas ? <SidebarDecor /> : null}
     </nav>
   );
 }
@@ -334,5 +341,18 @@ function Item({
       <Icon size={16} className="shrink-0" aria-hidden="true" />
       {!collapsed ? <span className="truncate">{label}</span> : null}
     </Link>
+  );
+}
+
+/** Small Christmas artwork in the empty space at the foot of the sidebar; decorative only. */
+function SidebarDecor() {
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none mt-auto flex items-end justify-center gap-2 pt-6 select-none"
+    >
+      <img src={tree} alt="" draggable={false} className="h-16 w-auto" />
+      <img src={gift} alt="" draggable={false} className="h-9 w-auto" />
+    </div>
   );
 }

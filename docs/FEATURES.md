@@ -80,7 +80,7 @@
 
 ## Settings
 
-- Appearance: theme (dark/light/system), accent, density.
+- Appearance: theme (dark/light/system), accent, density, and a snowfall effect over the whole window and Christmas artwork (Santa, a decorated tree, a snowman and a gift box) in the corners behind the content. Both are on by default and can be switched off separately in Settings → Appearance. The artwork is in `src/assets/christmas/` (WebP, transparent); the originals are kept beside it in `src/assets/`. It is drawn on a canvas, never takes mouse input, pauses while the window is hidden and is not shown when Windows asks for reduced motion.
 - General: start at sign-in, minimize/close to tray, default start page, language (Follow system, Tiếng Việt, English, 中文), which switches the whole interface at once, Quick Add shortcut status.
 - Tasks: default priority, default sort, week start, default reminder offset.
 - Focus: durations and notifications.

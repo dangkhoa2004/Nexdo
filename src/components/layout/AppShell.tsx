@@ -4,10 +4,12 @@ import { TitleBar } from "./TitleBar";
 import { Sidebar } from "./Sidebar";
 import { useUiStore } from "@/stores/ui-store";
 import { useSettings } from "@/hooks/use-settings";
-import { START_PAGES } from "@/domain/types";
+import { DEFAULT_SETTINGS, START_PAGES } from "@/domain/types";
 import { windowTitle } from "@/domain/profile";
 import { useProfile } from "@/hooks/use-profile";
 import { CommandPalette } from "@/features/planning/CommandPalette";
+import { Snowfall } from "./Snowfall";
+import { ChristmasDecor } from "./ChristmasDecor";
 
 let startPageApplied = false;
 
@@ -57,21 +59,25 @@ export function AppShell() {
   }, [openQuickAdd]);
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="relative flex h-full flex-col">
+      {(settings?.christmasDecor ?? DEFAULT_SETTINGS.christmasDecor) && <ChristmasDecor />}
       <CommandPalette open={commandsOpen} setOpen={setCommandsOpen} />
-      <TitleBar title={windowTitle(profile ?? null)} />
-      {/* The sidebar floats as a glass panel; pages sit directly on the backdrop. */}
-      <div className="flex min-h-0 flex-1 gap-1 p-2">
-        <Sidebar onCommands={() => setCommandsOpen(true)} />
-        <main id="main" className="min-w-0 flex-1" tabIndex={-1}>
-          {/* Keyed by path so each page change replays the enter animation; query-string
+      <Snowfall enabled={settings?.snowfall ?? DEFAULT_SETTINGS.snowfall} />
+      <div className="relative z-10 flex h-full min-h-0 flex-col">
+        <TitleBar title={windowTitle(profile ?? null)} />
+        {/* The sidebar floats as a glass panel; pages sit directly on the backdrop. */}
+        <div className="flex min-h-0 flex-1 gap-1 p-2">
+          <Sidebar onCommands={() => setCommandsOpen(true)} />
+          <main id="main" className="min-w-0 flex-1" tabIndex={-1}>
+            {/* Keyed by path so each page change replays the enter animation; query-string
               changes (calendar view, open task) stay on the same page and do not. */}
-          <div key={location.pathname} className="h-full animate-enter">
-            <Suspense fallback={<PageFallback />}>
-              <Outlet />
-            </Suspense>
-          </div>
-        </main>
+            <div key={location.pathname} className="h-full animate-enter">
+              <Suspense fallback={<PageFallback />}>
+                <Outlet />
+              </Suspense>
+            </div>
+          </main>
+        </div>
       </div>
     </div>
   );

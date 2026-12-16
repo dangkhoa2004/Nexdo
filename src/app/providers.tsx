@@ -14,6 +14,7 @@ import { I18nProvider } from "@/i18n/react";
 import { resolveLanguage } from "@/i18n/core";
 import { WindowTitleSync } from "@/features/profile/ProfileGate";
 import { AppContextMenu } from "@/components/layout/AppContextMenu";
+import noelButtonRed from "@/assets/christmas/button-red.webp";
 
 export function createAppQueryClient(): QueryClient {
   return new QueryClient({
@@ -44,6 +45,13 @@ function SettingsSync() {
       media.removeEventListener("change", onChange);
     };
   }, [settings]);
+
+  // Christmas artwork: marks the root so the Noel button style applies, and passes the artwork in.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.toggleAttribute("data-christmas", settings?.christmasDecor ?? false);
+    root.style.setProperty("--noel-button", `url("${noelButtonRed}")`);
+  }, [settings?.christmasDecor]);
 
   useEffect(() => {
     if (!settings) return;

@@ -184,7 +184,7 @@
   --color-danger: var(--danger);
   --color-border: var(--border);
 
-  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-sans: "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, sans-serif;
   --radius-card: 22px;
   --radius-control: 12px;
 }
@@ -555,6 +555,14 @@
     box-shadow:
       0 6px 18px -8px color-mix(in srgb, var(--primary) 80%, transparent),
       inset 0 1px 0 rgb(255 255 255 / 0.45);
+  }
+  /* Christmas: the primary button is the red Noel ribbon artwork, stretched to fit. */
+  html[data-christmas] .btn-primary,
+  html[data-christmas] .btn-primary:hover:not(:disabled) {
+    min-width: 7.5rem;
+    background: var(--noel-button) center / 100% 100% no-repeat;
+    border-color: transparent;
+    box-shadow: 0 6px 16px -8px rgb(120 10 20 / 0.55);
   }
   .btn-primary:hover:not(:disabled) {
     background:
