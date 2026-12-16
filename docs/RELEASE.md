@@ -10,6 +10,9 @@ npm run tauri build
 Outputs (under `src-tauri\target\release\bundle\`):
 
 - `nsis\Nexdo_0.1.0_x64-setup.exe` — NSIS installer, per-user install.
+  - Opens with a language choice (Tiếng Việt, English, 简体中文); the welcome and finish pages show the Nexdo art on the left, and the other pages a small icon in the header. The Start Menu folder is `Nexdo`.
+  - The art lives in `src-tauri/installer/` (BMP, the sizes NSIS and WiX need). To change it, edit and run `python src-tauri/installer/make-art.py` (needs Pillow), then build again.
+  - The MSI uses the same art (`wix-dialog.bmp`, `wix-banner.bmp`) and stays in English.
 - `msi\Nexdo_0.1.0_x64_en-US.msi` — MSI package.
 
 ## Signing

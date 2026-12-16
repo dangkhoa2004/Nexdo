@@ -2,7 +2,9 @@
 name = "nexdo"
 version = "0.1.0"
 description = "Nexdo - Your Next Move, Made Simple."
-authors = ["Nexdo"]
+authors = ["Cao Đăng Khoa"]
+license = "MIT"
+repository = "https://github.com/dangkhoa2004/Nexdo"
 edition = "2021"
 rust-version = "1.77.2"
 

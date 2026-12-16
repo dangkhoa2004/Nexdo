@@ -57,7 +57,7 @@
 - The month view follows Google Calendar: one bordered grid of 4–6 weeks that fills the window, weekday labels inside the first row, centered day numbers ("1 thg 12" style on the first of a month), today in a filled circle, tasks without a time as filled bars in the project color, timed tasks as dot + time + title, and "N more" when a day is full. The week start (Monday or Sunday) comes from Settings.
 - All-day tasks carry a calendar icon, timed tasks a clock icon; both show the category icon. In narrow cells the category icon and then the time give way so the title stays readable; the day view and the tooltip show the full time range.
 - Previous and next slide the new month, week or day in from the side it comes from (no animation when Windows asks for reduced motion).
-- **Not implemented:** drag-and-drop rescheduling.
+- Drag a task onto another day in the month or week view to reschedule it (it keeps its time).
 
 ## Projects
 
@@ -85,16 +85,15 @@
 - Focus: durations and notifications.
 - First run: a welcome screen asks for your name and date of birth (day/month/year dropdowns; real dates from 1900 to today). The app opens only after it is saved. Edit later in Settings → Profile.
 - Window title: `Nexdo | <your name>` in the title bar, taskbar and Alt+Tab. App icon from `Nexdo.png` (the mark, on a transparent background).
+- Title bar in the macOS style: red (close), yellow (minimize) and green (maximize/restore) lights on the left, with their symbols on hover and grey while the window is not focused; the title is centred. Dragging the bar moves the window.
 - Data: all data in one JSON file (path shown in Settings); create a backup copy; the previous save is kept automatically and restored if the file becomes unreadable. Export, import and restore from a chosen backup are not implemented.
-- About: app name, version, license placeholder.
+- About: app name, version, MIT license.
 
 ## Known gaps
 
-- No drag-and-drop in the calendar.
 - No data export/import/restore.
 - No notification click-through.
 - Reminders do not fire when Nexdo is not running.
-- Only English UI.
 - No code signing; the installer is unsigned.
 
 ## Languages

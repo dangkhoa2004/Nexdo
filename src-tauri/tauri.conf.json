@@ -40,8 +40,8 @@
     "shortDescription": "Your Next Move, Made Simple.",
     "longDescription": "Nexdo is an offline-first task manager, daily planner, calendar and focus timer for Windows 11.",
     "publisher": "Nexdo",
-    "copyright": "",
-    "license": "UNLICENSED",
+    "copyright": "© 2026 Cao Đăng Khoa",
+    "license": "MIT",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -57,11 +57,18 @@
       },
       "nsis": {
         "installMode": "currentUser",
-        "languages": ["English"],
-        "displayLanguageSelector": false
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "installer/nsis-header.bmp",
+        "sidebarImage": "installer/nsis-sidebar.bmp",
+        "languages": ["Vietnamese", "English", "SimpChinese"],
+        "displayLanguageSelector": true,
+        "startMenuFolder": "Nexdo",
+        "compression": "lzma"
       },
       "wix": {
-        "language": ["en-US"]
+        "language": ["en-US"],
+        "bannerPath": "installer/wix-banner.bmp",
+        "dialogImagePath": "installer/wix-dialog.bmp"
       }
     }
   },
