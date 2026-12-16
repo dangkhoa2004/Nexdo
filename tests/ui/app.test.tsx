@@ -1,5 +1,5 @@
 import { describe, expect, it, afterEach } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RouterProvider } from "react-router";
 import { AppProviders, createAppQueryClient } from "@/app/providers";
@@ -97,5 +97,43 @@ describe("app UI", () => {
     expect(
       await screen.findByRole("heading", { name: /settings/i }, { timeout: 5000 }),
     ).toBeInTheDocument();
+  });
+
+  it("opens the command palette with Ctrl+K and navigates to smart planning", async () => {
+    await renderApp("/my-tasks/inbox");
+    const user = userEvent.setup();
+    await screen.findByRole("navigation", { name: "Main navigation" });
+    await user.keyboard("{Control>}k{/Control}");
+    const search = await screen.findByRole("textbox", { name: /search commands or tasks/i });
+    await user.type(search, "Smart planning{Enter}");
+    expect(await screen.findByRole("heading", { name: "Smart planning" })).toBeInTheDocument();
+  });
+
+  it("persists the daily energy setting and opens the workload calendar", async () => {
+    const ctx = await renderApp("/planning");
+    const user = userEvent.setup();
+    await screen.findByLabelText("Today's energy");
+    const nativeSelect = document.querySelector('select[aria-hidden="true"]');
+    expect(nativeSelect).not.toBeNull();
+    fireEvent.change(nativeSelect as HTMLSelectElement, { target: { value: "low" } });
+    await waitFor(async () => {
+      expect(await ctx.repos.settings.getRaw("smart-planning")).toContain('"energy":"low"');
+    });
+    await user.click(await screen.findByRole("link", { name: "Workload calendar" }));
+    expect(await screen.findByRole("grid", { name: "Workload calendar" })).toBeInTheDocument();
+  });
+
+  it("restores a deleted task from the trash", async () => {
+    let taskId = "";
+    const ctx = await renderApp("/trash", async (repos) => {
+      const task = await repos.tasks.create(taskInput({ title: "Recover this" }));
+      taskId = task.id;
+      await repos.tasks.delete(task.id);
+    });
+    expect(await screen.findByText("Recover this")).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Restore" }));
+    expect(await ctx.repos.tasks.get(taskId)).toMatchObject({ title: "Recover this" });
+    expect(await screen.findByText("Trash is empty")).toBeInTheDocument();
   });
 });

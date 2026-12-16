@@ -190,13 +190,58 @@ export class TaskRepository {
 
   async delete(id: string): Promise<void> {
     await this.store.mutate((doc) => {
-      removeTasks(doc, new Set([id]));
+      moveToTrash(doc, new Set([id]), this.iso());
     });
   }
 
   async bulkDelete(ids: readonly string[]): Promise<void> {
     await this.store.mutate((doc) => {
-      removeTasks(doc, new Set(ids));
+      moveToTrash(doc, new Set(ids), this.iso());
+    });
+  }
+
+  listTrash(): Promise<{ task: Task; deletedAt: string }[]> {
+    return Promise.resolve(
+      this.store.read((doc) =>
+        [...doc.trash]
+          .sort((a, b) => b.deletedAt.localeCompare(a.deletedAt))
+          .map((entry) => ({ task: toTask(entry.task), deletedAt: entry.deletedAt })),
+      ),
+    );
+  }
+
+  async restore(id: string): Promise<void> {
+    await this.store.mutate((doc) => {
+      const entry = doc.trash.find((item) => item.task.id === id);
+      if (!entry) throw new NotFoundError(`Task ${id} is not in the trash.`);
+      const task = entry.task;
+      if (task.projectId && !doc.projects.some((project) => project.id === task.projectId)) {
+        task.projectId = null;
+      }
+      // Avoid firing a stale reminder immediately after restoring an overdue task.
+      if (task.reminder && task.reminder.fireAt <= this.iso()) task.reminder.firedAt = this.iso();
+      task.updatedAt = this.iso();
+      doc.tasks.push(task);
+      doc.trash = doc.trash.filter((item) => item.task.id !== id);
+    });
+  }
+
+  async deleteForever(ids: readonly string[]): Promise<string[]> {
+    return this.store.mutate((doc) => {
+      const found = new Set(
+        doc.trash.filter((entry) => ids.includes(entry.task.id)).map((entry) => entry.task.id),
+      );
+      const files = doc.trash
+        .filter((entry) => found.has(entry.task.id))
+        .flatMap((entry) =>
+          entry.task.attachments.map((attachment) => attachment.file).filter(Boolean),
+        );
+      doc.trash = doc.trash.filter((entry) => !found.has(entry.task.id));
+      for (const completion of doc.completions)
+        if (completion.taskId && found.has(completion.taskId)) completion.taskId = null;
+      for (const session of doc.focusSessions)
+        if (session.taskId && found.has(session.taskId)) session.taskId = null;
+      return files;
     });
   }
 
@@ -443,7 +488,9 @@ export class TaskRepository {
   /** Stored file names of every attachment that still belongs to a task. */
   attachmentFiles(): string[] {
     return this.store.read((doc) =>
-      doc.tasks.flatMap((t) => t.attachments.filter((a) => a.file !== "").map((a) => a.file)),
+      [...doc.tasks, ...doc.trash.map((entry) => entry.task)].flatMap((t) =>
+        t.attachments.filter((a) => a.file !== "").map((a) => a.file),
+      ),
     );
   }
 
@@ -756,11 +803,10 @@ function requireSubtask(doc: NexdoDocument, id: string) {
  * Removes tasks and everything that belongs to them (subtasks, tags, reminder, rule, My Day
  * entries). History is kept: completions and focus sessions lose their task link instead.
  */
-function removeTasks(doc: NexdoDocument, ids: ReadonlySet<string>): void {
+function moveToTrash(doc: NexdoDocument, ids: ReadonlySet<string>, deletedAt: string): void {
+  for (const task of doc.tasks) if (ids.has(task.id)) doc.trash.push({ task, deletedAt });
   doc.tasks = doc.tasks.filter((t) => !ids.has(t.id));
   doc.myDay = doc.myDay.filter((e) => !ids.has(e.taskId));
-  for (const c of doc.completions) if (c.taskId !== null && ids.has(c.taskId)) c.taskId = null;
-  for (const s of doc.focusSessions) if (s.taskId !== null && ids.has(s.taskId)) s.taskId = null;
 }
 
 /**

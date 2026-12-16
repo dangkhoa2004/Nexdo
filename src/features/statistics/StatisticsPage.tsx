@@ -17,6 +17,7 @@ import { addDays } from "@/domain/calendar-date";
 import { formatDate, formatDuration } from "@/lib/format";
 import { defineMessages } from "@/i18n/core";
 import { useMessages } from "@/i18n/react";
+import { FocusReport } from "@/features/planning/FocusReport";
 
 const messages = defineMessages({
   en: {
@@ -186,6 +187,7 @@ export function StatisticsPage() {
         />
         <Stat label={t.focusSessions} value={focusTotals.sessions} />
       </section>
+      <section id="focus-report"><FocusReport /></section>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card className="flex flex-col gap-3">

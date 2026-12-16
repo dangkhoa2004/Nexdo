@@ -48,6 +48,31 @@ export function useTask(id: string | null) {
   });
 }
 
+export function useTrash() {
+  const { tasks } = useRepos();
+  return useQuery({ queryKey: ["trash"], queryFn: () => tasks.listTrash() });
+}
+
+export function useTrashMutations() {
+  const { tasks } = useRepos();
+  const qc = useQueryClient();
+  const refresh = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: ["trash"] }),
+      invalidateDomains(qc, ["tasks", "myDay", "stats", "projects"]),
+    ]);
+  return {
+    restore: useMutation({ mutationFn: (id: string) => tasks.restore(id), onSuccess: refresh }),
+    deleteForever: useMutation({
+      mutationFn: async (ids: string[]) => {
+        const files = await tasks.deleteForever(ids);
+        await Promise.allSettled(files.map((file) => attachmentFiles.remove(file)));
+      },
+      onSuccess: refresh,
+    }),
+  };
+}
+
 export function useSubtasks(taskId: string | null) {
   const { tasks } = useRepos();
   return useQuery({
@@ -112,7 +137,7 @@ export function useTaskMutations() {
     }),
     remove: useMutation({
       mutationFn: (id: string) => tasks.delete(id),
-      onSuccess: done,
+      onSuccess: () => Promise.all([done(), qc.invalidateQueries({ queryKey: ["trash"] })]),
     }),
     duplicate: useMutation({
       mutationFn: (id: string) => tasks.duplicate(id),
@@ -130,7 +155,7 @@ export function useTaskMutations() {
     }),
     bulkDelete: useMutation({
       mutationFn: (ids: string[]) => tasks.bulkDelete(ids),
-      onSuccess: done,
+      onSuccess: () => Promise.all([done(), qc.invalidateQueries({ queryKey: ["trash"] })]),
     }),
     bulkMove: useMutation({
       mutationFn: ({ ids, projectId }: { ids: string[]; projectId: string | null }) =>

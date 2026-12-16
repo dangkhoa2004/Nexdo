@@ -413,6 +413,32 @@
   animation: nexdo-fade-in 220ms var(--ease-out) both;
 }
 
+@keyframes nexdo-window-exit {
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+@keyframes nexdo-window-zoom {
+  from {
+    opacity: 0.82;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+#root.window-exit {
+  animation: nexdo-window-exit 180ms ease-in both;
+}
+
+#root.window-zoom {
+  animation: nexdo-window-zoom 240ms var(--ease-out) both;
+}
+
 /* Component classes live in the components layer so Tailwind utilities can still override them. */
 @layer components {
   /* ---- Glass ----------------------------------------------------------------------------- */

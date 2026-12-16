@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import { TitleBar } from "./TitleBar";
 import { Sidebar } from "./Sidebar";
@@ -7,11 +7,13 @@ import { useSettings } from "@/hooks/use-settings";
 import { START_PAGES } from "@/domain/types";
 import { windowTitle } from "@/domain/profile";
 import { useProfile } from "@/hooks/use-profile";
+import { CommandPalette } from "@/features/planning/CommandPalette";
 
 let startPageApplied = false;
 
 /** Frame shared by every page: title bar, sidebar and the routed content. */
 export function AppShell() {
+  const [commandsOpen, setCommandsOpen] = useState(false);
   const openQuickAdd = useUiStore((s) => s.openQuickAdd);
   const navigate = useNavigate();
   const location = useLocation();
@@ -56,10 +58,11 @@ export function AppShell() {
 
   return (
     <div className="flex h-full flex-col">
+      <CommandPalette open={commandsOpen} setOpen={setCommandsOpen} />
       <TitleBar title={windowTitle(profile ?? null)} />
       {/* The sidebar floats as a glass panel; pages sit directly on the backdrop. */}
       <div className="flex min-h-0 flex-1 gap-1 p-2">
-        <Sidebar />
+        <Sidebar onCommands={() => setCommandsOpen(true)} />
         <main id="main" className="min-w-0 flex-1" tabIndex={-1}>
           {/* Keyed by path so each page change replays the enter animation; query-string
               changes (calendar view, open task) stay on the same page and do not. */}

@@ -2,7 +2,8 @@
 
 ## Tasks
 
-- Create (title required, 1–200 characters), edit, duplicate, delete with confirmation.
+- Create (title required, 1–200 characters), edit, duplicate, move to Trash with confirmation.
+- Trash keeps deleted tasks and their subtasks, details and attachments until they are restored or permanently deleted. Restoring a task whose project was deleted moves it to the Inbox. My Day membership is cleared when a task is deleted.
 - Fields: description, status, priority (none, low, medium, high, urgent), project, category, due date and time, start date, reminder, recurrence, subtasks.
 - Time on the due date: all day, a start time only, or a start and an end time (the end must be after the start). A task with an end time becomes overdue when the end passes. Reminders count from the start time.
 - Category instead of typed tags: Work, Study, Finance, Health, Home, Shopping, Social or Other, picked from icons in the task form and shown as that icon in lists and the calendar. Tags saved by earlier versions are kept in the data file and still match in search, but are no longer shown or edited.

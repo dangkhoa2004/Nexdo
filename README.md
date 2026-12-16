@@ -34,6 +34,7 @@ yourself.
 - Attachments: images and documents copied into the app, or links to a web page or to a file or
   folder on your computer.
 - Inbox, Today, Upcoming, All and Completed lists, search, sort, filters and bulk actions.
+- Trash for deleted tasks, with restore and permanent deletion. Attached files stay available for restoration.
 - Quick Add with `Ctrl+N` in the app or `Ctrl+Alt+N` from anywhere in Windows.
 
 **Planning**

@@ -46,7 +46,7 @@ export const taskMessages = defineMessages({
       meta: (created: string, updated: string, occurrences: number) =>
         `Created ${created} · Updated ${updated}${occurrences > 0 ? ` · ${String(occurrences)} occurrence(s) completed` : ""}`,
       confirmTitle: "Delete this task?",
-      confirmBody: "The task and its subtasks will be permanently deleted. This cannot be undone.",
+      confirmBody: "The task and its attachments will move to the Trash.",
       completeSubtask: (title: string) => `Complete subtask ${title}`,
       renameSubtask: (title: string) => `Rename subtask ${title}`,
       subtaskTitle: "Subtask title",
@@ -99,7 +99,7 @@ export const taskMessages = defineMessages({
       meta: (created: string, updated: string, occurrences: number) =>
         `Tạo lúc ${created} · Cập nhật ${updated}${occurrences > 0 ? ` · Đã hoàn thành ${String(occurrences)} lần` : ""}`,
       confirmTitle: "Xóa công việc này?",
-      confirmBody: "Công việc và các công việc con sẽ bị xóa vĩnh viễn. Không thể hoàn tác.",
+      confirmBody: "Công việc và tệp đính kèm sẽ được chuyển vào Thùng rác.",
       completeSubtask: (title: string) => `Hoàn thành công việc con ${title}`,
       renameSubtask: (title: string) => `Đổi tên công việc con ${title}`,
       subtaskTitle: "Tiêu đề công việc con",
@@ -152,7 +152,7 @@ export const taskMessages = defineMessages({
       meta: (created: string, updated: string, occurrences: number) =>
         `创建于 ${created} · 更新于 ${updated}${occurrences > 0 ? ` · 已完成 ${String(occurrences)} 次` : ""}`,
       confirmTitle: "删除此任务？",
-      confirmBody: "任务及其子任务将被永久删除，且无法撤销。",
+      confirmBody: "任务及其附件将移至回收站。",
       completeSubtask: (title: string) => `完成子任务 ${title}`,
       renameSubtask: (title: string) => `重命名子任务 ${title}`,
       subtaskTitle: "子任务标题",

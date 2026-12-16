@@ -43,4 +43,11 @@ export class SettingsRepository {
       }
     });
   }
+
+  /** Updates a state value within the same serialized storage transaction. */
+  async updateRaw(key: string, update: (previous: string | null) => string): Promise<void> {
+    await this.store.mutate((doc) => {
+      doc.state[key] = update(doc.state[key] ?? null);
+    });
+  }
 }

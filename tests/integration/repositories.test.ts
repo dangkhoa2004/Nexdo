@@ -146,9 +146,11 @@ describe("data file", () => {
     const legacy = new MemoryDataFile();
     const withoutProfile: Record<string, unknown> = { ...emptyDocument() };
     delete withoutProfile.profile;
+    delete withoutProfile.trash;
     legacy.main = JSON.stringify(withoutProfile);
     const opened = createRepositories((await DataStore.open(legacy)).store, () => NOW);
     expect(await opened.profile.get()).toBeNull();
+    expect(await opened.tasks.listTrash()).toEqual([]);
   });
 
   it("opens tasks saved before end times and categories existed", async () => {
@@ -427,7 +429,7 @@ describe("repositories", () => {
       await expect(repos.tasks.create(input({ projectId: "missing" }))).rejects.toThrow();
     });
 
-    it("deleting a task removes what belongs to it but keeps completion history", async () => {
+    it("moves a task and its details to the trash and can restore it", async () => {
       const t = await repos.tasks.create(
         input({ dueDate: "2026-03-10", reminderOffsetMinutes: 5 }),
       );
@@ -437,9 +439,14 @@ describe("repositories", () => {
       await repos.tasks.delete(t.id);
       const doc = db.saved();
       expect(doc.tasks).toHaveLength(0);
+      expect(doc.trash).toHaveLength(1);
       expect(doc.myDay).toHaveLength(0);
       expect(doc.completions).toHaveLength(1);
-      expect(doc.completions[0]?.taskId).toBeNull();
+      expect(doc.completions[0]?.taskId).toBe(t.id);
+      await repos.tasks.restore(t.id);
+      expect(await repos.tasks.listTrash()).toHaveLength(0);
+      expect(await repos.tasks.listSubtasks(t.id)).toHaveLength(1);
+      expect((await repos.tasks.get(t.id)).status).toBe("completed");
     });
 
     it("refuses to move tasks into a missing project, and changes none of them", async () => {
@@ -627,9 +634,12 @@ describe("task details and attachments", () => {
     expect(await repos.tasks.removeAttachment(a.id)).toBe(a.file);
     expect(repos.tasks.attachmentFiles()).toEqual([]);
 
-    // Deleting the task drops its attachment records, so the file is pruned at the next start.
+    // The stored copy stays available while the task is in the trash.
     await repos.tasks.addAttachment(task.id, { ...a, id: "1b7a3c2e-1d4f-4a6b-9c8d-7e6f5a4b3c2d" });
     await repos.tasks.delete(task.id);
+    expect(repos.tasks.attachmentFiles()).toHaveLength(1);
+    const removed = await repos.tasks.deleteForever([task.id]);
+    expect(removed).toHaveLength(1);
     expect(repos.tasks.attachmentFiles()).toEqual([]);
   });
 });

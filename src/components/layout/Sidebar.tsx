@@ -13,6 +13,10 @@ import {
   Timer,
   LayoutDashboard,
   CalendarRange,
+  Brain,
+  ChartNoAxesColumnIncreasing,
+  Search,
+  Trash2,
 } from "lucide-react";
 import { useProjects } from "@/hooks/data";
 import { useUiStore } from "@/stores/ui-store";
@@ -20,6 +24,7 @@ import { cn } from "@/lib/cn";
 import { IconButton } from "@/components/ui/primitives";
 import { defineMessages } from "@/i18n/core";
 import { useMessages } from "@/i18n/react";
+import { planningMessages } from "@/features/planning/messages";
 
 const messages = defineMessages({
   en: {
@@ -36,6 +41,8 @@ const messages = defineMessages({
       all: "All Tasks",
       completed: "Completed",
       calendar: "Calendar",
+      workload: "Workload calendar",
+      planning: "Smart planning",
       day: "Day View",
       week: "Week View",
       month: "Month View",
@@ -43,6 +50,7 @@ const messages = defineMessages({
       focus: "Focus",
       statistics: "Statistics",
       settings: "Settings",
+      trash: "Trash",
     },
   },
   vi: {
@@ -59,6 +67,8 @@ const messages = defineMessages({
       all: "Tất cả công việc",
       completed: "Đã hoàn thành",
       calendar: "Lịch",
+      workload: "Lịch khối lượng",
+      planning: "Lập kế hoạch thông minh",
       day: "Xem theo ngày",
       week: "Xem theo tuần",
       month: "Xem theo tháng",
@@ -66,6 +76,7 @@ const messages = defineMessages({
       focus: "Tập trung",
       statistics: "Thống kê",
       settings: "Cài đặt",
+      trash: "Thùng rác",
     },
   },
   zh: {
@@ -82,6 +93,8 @@ const messages = defineMessages({
       all: "全部任务",
       completed: "已完成",
       calendar: "日历",
+      workload: "工作量日历",
+      planning: "智能规划",
       day: "日视图",
       week: "周视图",
       month: "月视图",
@@ -89,6 +102,7 @@ const messages = defineMessages({
       focus: "专注",
       statistics: "统计",
       settings: "设置",
+      trash: "回收站",
     },
   },
 });
@@ -160,17 +174,21 @@ const CALENDAR_VIEWS: NavItem[] = [
 ];
 
 const TAIL: NavItem[] = [
+  { to: "/workload", label: "workload", icon: ChartNoAxesColumnIncreasing },
+  { to: "/planning", label: "planning", icon: Brain },
   // Project detail pages have their own links below, so "Projects" only matches the list.
   { to: "/projects", label: "projects", icon: Folder, match: pathIs("/projects") },
   { to: "/focus", label: "focus", icon: Timer },
   { to: "/statistics", label: "statistics", icon: BarChart3 },
   { to: "/settings", label: "settings", icon: Settings },
+  { to: "/trash", label: "trash", icon: Trash2 },
 ];
 
-export function Sidebar() {
+export function Sidebar({ onCommands }: { onCommands?: () => void }) {
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
   const toggle = useUiStore((s) => s.toggleSidebar);
   const t = useMessages(messages);
+  const planning = useMessages(planningMessages);
   const location = useLocation();
   const { data: projects = [] } = useProjects(false);
   const shown = projects.slice(0, 8);
@@ -204,6 +222,14 @@ export function Sidebar() {
           {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
         </IconButton>
       </div>
+
+      {onCommands && (
+        <button type="button" onClick={onCommands} title="Ctrl+K" aria-label={planning.palette}
+          className={cn("nav-item flex items-center gap-3 rounded-(--radius-control) py-2 text-sm", collapsed ? "justify-center" : "px-3")}>
+          <Search size={16} aria-hidden="true" />
+          {!collapsed && <><span className="flex-1 text-left">{planning.palette}</span><kbd className="text-xs text-text-muted">Ctrl K</kbd></>}
+        </button>
+      )}
 
       {MAIN.map((item) => (
         <Item key={item.to} item={item} collapsed={collapsed} active={isActive(item)} />

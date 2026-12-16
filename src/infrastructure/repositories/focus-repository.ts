@@ -54,6 +54,16 @@ export class FocusRepository {
     );
   }
 
+  between(fromDay: string, toDay: string): Promise<FocusSession[]> {
+    return Promise.resolve(
+      this.store.read((doc) =>
+        doc.focusSessions
+          .filter((session) => session.localDay >= fromDay && session.localDay <= toDay)
+          .map((session) => ({ ...session })),
+      ),
+    );
+  }
+
   totals(fromDay: string, toDay: string): Promise<FocusTotals> {
     return Promise.resolve(
       this.store.read((doc) => {

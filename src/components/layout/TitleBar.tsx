@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { isTauriHost } from "@/infrastructure/tauri/platform";
 import { APP_NAME } from "@/domain/profile";
@@ -13,7 +13,7 @@ const messages = defineMessages({
 });
 
 /**
- * Custom title bar in the macOS style: the close, minimize and zoom lights sit on the left and the
+ * Custom title bar: the minimize, zoom and close lights sit on the right and the
  * title is centred. The bar itself is a drag region; the lights are only rendered inside the Tauri
  * shell, where they are backed by the window API. Double-clicking the bar maximizes, as on Windows.
  *
@@ -26,6 +26,7 @@ export function TitleBar({ title = APP_NAME }: { title?: string }) {
   const t = useMessages(messages);
   const [maximized, setMaximized] = useState(false);
   const [focused, setFocused] = useState(true);
+  const busy = useRef(false);
 
   useEffect(() => {
     if (!host) return;
@@ -60,11 +61,32 @@ export function TitleBar({ title = APP_NAME }: { title?: string }) {
     };
   }, [host]);
 
-  const withWindow = async (
-    action: (w: Awaited<ReturnType<typeof importWindow>>) => Promise<void>,
-  ) => {
-    if (!host) return;
-    await action(await importWindow());
+  const animateWindow = async (kind: "minimize" | "close" | "zoom") => {
+    if (!host || busy.current) return;
+    busy.current = true;
+    const root = document.getElementById("root");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    try {
+      if (root && !reduceMotion && kind !== "zoom") {
+        root.classList.add("window-exit");
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 180));
+      }
+      const win = await importWindow();
+      if (kind === "minimize") await win.minimize();
+      else if (kind === "close") await win.close();
+      else {
+        await win.toggleMaximize();
+        if (root && !reduceMotion) {
+          root.classList.remove("window-zoom");
+          root.getBoundingClientRect();
+          root.classList.add("window-zoom");
+          window.setTimeout(() => root.classList.remove("window-zoom"), 240);
+        }
+      }
+    } finally {
+      root?.classList.remove("window-exit");
+      busy.current = false;
+    }
   };
 
   return (
@@ -80,9 +102,9 @@ export function TitleBar({ title = APP_NAME }: { title?: string }) {
             zoom: maximized ? t.restore : t.maximize,
           }}
           active={focused}
-          onClose={() => withWindow((w) => w.close())}
-          onMinimize={() => withWindow((w) => w.minimize())}
-          onZoom={() => withWindow((w) => w.toggleMaximize())}
+          onClose={() => animateWindow("close")}
+          onMinimize={() => animateWindow("minimize")}
+          onZoom={() => animateWindow("zoom")}
         />
       ) : null}
       <div
@@ -121,13 +143,13 @@ export function TrafficLights({
 }) {
   const [hover, setHover] = useState(false);
   const lights = [
-    ["close", onClose],
     ["minimize", onMinimize],
     ["zoom", onZoom],
+    ["close", onClose],
   ] as const;
   return (
     <div
-      className="relative z-10 flex items-center gap-2"
+      className="relative z-10 ml-auto flex items-center gap-2"
       onPointerEnter={() => {
         setHover(true);
       }}

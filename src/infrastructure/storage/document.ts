@@ -74,6 +74,11 @@ export interface StoredTask {
   attachments: StoredAttachment[];
 }
 
+export interface StoredTrashEntry {
+  task: StoredTask;
+  deletedAt: string;
+}
+
 export interface StoredDetail {
   id: string;
   kind: DetailKind;
@@ -113,6 +118,7 @@ export interface NexdoDocument {
   profile: UserProfile | null;
   projects: Project[];
   tasks: StoredTask[];
+  trash: StoredTrashEntry[];
   myDay: MyDayEntry[];
   focusSessions: FocusSession[];
   completions: StoredCompletion[];
@@ -130,6 +136,7 @@ export function emptyDocument(now: Date = new Date()): NexdoDocument {
     profile: null,
     projects: [],
     tasks: [],
+    trash: [],
     myDay: [],
     focusSessions: [],
     completions: [],
@@ -245,6 +252,7 @@ const documentSchema = z.object({
     .default(null),
   projects: z.array(projectSchema),
   tasks: z.array(taskSchema),
+  trash: z.array(z.object({ task: taskSchema, deletedAt: instant })).default([]),
   myDay: z.array(z.object({ taskId: z.string(), day, sortOrder: z.number(), addedAt: instant })),
   focusSessions: z.array(
     z.object({

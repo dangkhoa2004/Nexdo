@@ -79,8 +79,7 @@ const messages = defineMessages({
     couldNotLoad: "Could not load tasks",
     details: "Task details",
     confirmTitle: (n: number) => `Delete ${String(n)} task${n === 1 ? "" : "s"}?`,
-    confirmBody:
-      "The selected tasks and their subtasks will be permanently deleted. This cannot be undone.",
+    confirmBody: "The selected tasks and their attachments will move to the Trash.",
     confirmLabel: "Delete tasks",
     empty: {
       noMatch: "No matching tasks",
@@ -131,7 +130,7 @@ const messages = defineMessages({
     couldNotLoad: "Không tải được công việc",
     details: "Chi tiết công việc",
     confirmTitle: (n: number) => `Xóa ${String(n)} công việc?`,
-    confirmBody: "Các công việc đã chọn và công việc con sẽ bị xóa vĩnh viễn. Không thể hoàn tác.",
+    confirmBody: "Các công việc và tệp đính kèm đã chọn sẽ được chuyển vào Thùng rác.",
     confirmLabel: "Xóa công việc",
     empty: {
       noMatch: "Không có công việc phù hợp",
@@ -179,7 +178,7 @@ const messages = defineMessages({
     couldNotLoad: "无法加载任务",
     details: "任务详情",
     confirmTitle: (n: number) => `删除 ${String(n)} 个任务？`,
-    confirmBody: "所选任务及其子任务将被永久删除，且无法撤销。",
+    confirmBody: "所选任务及其附件将移至回收站。",
     confirmLabel: "删除任务",
     empty: {
       noMatch: "没有匹配的任务",

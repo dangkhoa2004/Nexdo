@@ -47,6 +47,18 @@ const StatisticsPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import("@/features/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })),
 );
+const PlanningPage = lazy(() =>
+  import("@/features/planning/PlanningPage").then((m) => ({ default: m.PlanningPage })),
+);
+const WorkloadPage = lazy(() =>
+  import("@/features/planning/WorkloadPage").then((m) => ({ default: m.WorkloadPage })),
+);
+const FocusReportsPage = lazy(() =>
+  import("@/features/planning/FocusReport").then((m) => ({ default: m.FocusReportsPage })),
+);
+const TrashPage = lazy(() =>
+  import("@/features/tasks/TrashPage").then((m) => ({ default: m.TrashPage })),
+);
 
 const view = (v: TaskView) => <TaskListPage view={v} />;
 
@@ -62,7 +74,11 @@ export const appRoutes: RouteObject[] = [
       { path: "/my-tasks/upcoming", element: view({ kind: "upcoming" }) },
       { path: "/my-tasks/all", element: view({ kind: "all" }) },
       { path: "/my-tasks/completed", element: view({ kind: "completed" }) },
+      { path: "/trash", element: <TrashPage /> },
       { path: "/calendar", element: <CalendarPage /> },
+      { path: "/planning", element: <PlanningPage /> },
+      { path: "/workload", element: <WorkloadPage /> },
+      { path: "/focus-report", element: <FocusReportsPage /> },
       { path: "/projects", element: <ProjectsPage /> },
       { path: "/projects/:projectId", element: <ProjectDetailPage /> },
       { path: "/focus", element: <FocusPage /> },
