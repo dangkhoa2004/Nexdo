@@ -33,6 +33,37 @@ pub fn set_background_memory(app: &AppHandle, background: bool) {
     });
 }
 
+// Validate the normal rectangle BEFORE maximizing. Once maximized, inner_size()
+// only reports the monitor bounds and the broken restore rectangle stays hidden.
+pub fn restore_main(app: &AppHandle) -> tauri::Result<()> {
+    use tauri_plugin_window_state::{StateFlags, WindowExt, DEFAULT_FILENAME};
+
+    let Some(window) = app.get_webview_window("main") else {
+        return Ok(());
+    };
+    let Some(config) = app.config().app.windows.iter().find(|w| w.label == "main") else {
+        return Ok(());
+    };
+    let path = app.path().app_config_dir()?.join(DEFAULT_FILENAME);
+    let saved = std::fs::read(path)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok());
+    let scale = window.scale_factor()?;
+    let mut flags = StateFlags::MAXIMIZED | StateFlags::FULLSCREEN;
+    if let Some(main) = saved.as_ref().and_then(|data| data.get("main")) {
+        let width = main["width"].as_f64().unwrap_or_default() / scale;
+        let height = main["height"].as_f64().unwrap_or_default() / scale;
+        if width.round() >= config.min_width.unwrap_or_default()
+            && height.round() >= config.min_height.unwrap_or_default()
+        {
+            flags |= StateFlags::SIZE | StateFlags::POSITION;
+        } else {
+            window.center()?;
+        }
+    }
+    window.restore_state(flags)
+}
+
 // Windows can report an iconic rectangle (e.g. 144x19) while minimizing to the tray.
 // Never reuse that rectangle as the normal window size, including on older installations.
 pub fn repair_main_bounds(app: &AppHandle) -> tauri::Result<()> {

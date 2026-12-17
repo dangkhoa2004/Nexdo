@@ -128,7 +128,11 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             window::show_main(app);
         }))
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .skip_initial_state("main")
+                .build(),
+        )
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
@@ -150,14 +154,14 @@ pub fn run() {
             app.manage(AppState {
                 data: DataFiles::new(data_dir),
                 close_to_tray: AtomicBool::new(true),
-                minimize_to_tray: AtomicBool::new(true),
+                minimize_to_tray: AtomicBool::new(false),
                 shortcut: Mutex::new(ShortcutStatus {
                     accelerator: QUICK_ADD_ACCELERATOR.to_string(),
                     registered: false,
                     message: Some("Not registered yet.".to_string()),
                 }),
             });
-            let _ = window::repair_main_bounds(app.handle());
+            window::restore_main(app.handle())?;
             window::install_tray(app.handle())?;
             register_quick_add(app.handle());
             Ok(())
@@ -183,12 +187,9 @@ pub fn run() {
                         let _ = window.hide();
                     }
                 }
-                WindowEvent::Resized(_) => {
-                    if state.minimize_to_tray.load(Ordering::Relaxed)
-                        && window.is_minimized().unwrap_or(false)
-                    {
-                        let _ = window.hide();
-                    }
+                // A taskbar minimize must never be converted into a tray hide.
+                WindowEvent::Resized(size) if size.width < 400 || size.height < 200 => {
+                    let _ = window::repair_main_bounds(window.app_handle());
                 }
                 _ => {}
             }

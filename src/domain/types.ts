@@ -250,7 +250,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   accent: "lavender",
   density: "comfortable",
   launchAtStartup: false,
-  minimizeToTray: true,
+  minimizeToTray: false,
   closeToTray: true,
   startPage: "/",
   defaultPriority: "none",

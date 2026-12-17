@@ -27,7 +27,7 @@ export const settingsMessages = defineMessages({
     languageSystem: "Follow system",
     general: "General",
     generalBody: "Startup, tray and window behavior.",
-    minimizeToTray: "Minimize to tray",
+    minimizeToTray: "Use the title bar minimize button to hide to tray",
     closeToTray: "Close to tray (keep running in the background)",
     closeToTrayHint:
       "When off, closing the window quits Nexdo. Reminders only fire while Nexdo is running.",
@@ -118,7 +118,7 @@ export const settingsMessages = defineMessages({
     languageSystem: "Theo hệ thống",
     general: "Chung",
     generalBody: "Khởi động, khay hệ thống và cửa sổ.",
-    minimizeToTray: "Thu nhỏ xuống khay hệ thống",
+    minimizeToTray: "Dùng nút thu nhỏ trên thanh tiêu đề để ẩn xuống khay hệ thống",
     closeToTray: "Đóng xuống khay hệ thống (tiếp tục chạy nền)",
     closeToTrayHint:
       "Khi tắt, đóng cửa sổ sẽ thoát Nexdo. Nhắc nhở chỉ hoạt động khi Nexdo đang chạy.",
@@ -209,7 +209,7 @@ export const settingsMessages = defineMessages({
     languageSystem: "跟随系统",
     general: "常规",
     generalBody: "启动、托盘和窗口行为。",
-    minimizeToTray: "最小化到托盘",
+    minimizeToTray: "使用标题栏最小化按钮隐藏到系统托盘",
     closeToTray: "关闭到托盘（在后台继续运行）",
     closeToTrayHint: "关闭此项后，关闭窗口会退出 Nexdo。提醒只在 Nexdo 运行时触发。",
     startPage: "默认启动页",
