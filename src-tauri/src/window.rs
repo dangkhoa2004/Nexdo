@@ -4,6 +4,35 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager};
 
+// Keep reminders and the focus timer alive even when the window is in the tray.
+#[cfg(windows)]
+pub fn set_background_memory(app: &AppHandle, background: bool) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+    };
+    use windows_core::Interface;
+
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    // SAFETY: with_webview runs on the UI thread. No COM pointers leave this callback.
+    let _ = window.with_webview(move |view| unsafe {
+        let Ok(core) = view.controller().CoreWebView2() else {
+            return;
+        };
+        // Older WebView2 runtimes may not expose this interface.
+        if let Ok(core) = core.cast::<ICoreWebView2_19>() {
+            let level = if background {
+                COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+            } else {
+                COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+            };
+            let _ = core.SetMemoryUsageTargetLevel(level);
+        }
+    });
+}
+
 /// Restores, shows and focuses the main window (used by tray, shortcut and second launches).
 pub fn show_main(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {

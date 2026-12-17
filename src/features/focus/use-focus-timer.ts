@@ -75,8 +75,7 @@ function durationFor(kind: FocusKind, d: FocusDurations): number {
  * Pomodoro state machine bound to persisted storage.
  *
  * - Elapsed time comes from performance.now() while running (monotonic), never from counting ticks.
- * - The display refreshes on a 250 ms timer; that timer only triggers re-renders and does not
- *   decide time, so a delayed tick cannot make the countdown wrong.
+ * - Display refreshes follow the countdown's second boundaries and pause while hidden.
  * - State is written only on transitions (start, pause, reset, finish, skip), never per tick.
  * - Restart recovery uses the wall-clock delta from the persisted running segment.
  */
@@ -186,16 +185,30 @@ export function useFocusTimer(durations: FocusDurations, taskIdDefault: string |
     }
   };
 
-  // Display refresh and completion detection. Only re-renders; time comes from performance.now().
+  // Refresh at the next displayed second. Hidden windows only need the completion deadline.
   const running = live?.timer.status === "running";
   useEffect(() => {
     if (!running) return;
-    const id = window.setInterval(() => {
-      setTick((t) => t + 1);
-      void finishIfDone();
-    }, 250);
+    let id: number;
+    const schedule = (redraw: boolean) => {
+      window.clearTimeout(id);
+      const timer = ref.current?.timer;
+      if (timer?.status !== "running") return;
+      const left = remainingMs(timer, performance.now());
+      if (redraw && !document.hidden) setTick((t) => t + 1);
+      if (left <= 0) {
+        void finishIfDone();
+        return;
+      }
+      const delay = document.hidden ? left : left % 1000 || 1000;
+      id = window.setTimeout(refresh, Math.ceil(delay));
+    };
+    const refresh = () => schedule(true);
+    schedule(false);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
-      window.clearInterval(id);
+      window.clearTimeout(id);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, [running, finishIfDone]);
 

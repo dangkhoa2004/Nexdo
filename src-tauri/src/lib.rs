@@ -158,6 +158,10 @@ pub fn run() {
                 return;
             };
             match event {
+                #[cfg(windows)]
+                WindowEvent::Focused(focused) => {
+                    window::set_background_memory(window.app_handle(), !*focused);
+                }
                 WindowEvent::CloseRequested { api, .. } => {
                     if state.close_to_tray.load(Ordering::Relaxed) {
                         api.prevent_close();

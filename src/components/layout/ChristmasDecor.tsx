@@ -1,3 +1,4 @@
+import { memo } from "react";
 import gift from "@/assets/christmas/gift.webp";
 import santa from "@/assets/christmas/santa.webp";
 import snowman from "@/assets/christmas/snowman.webp";
@@ -36,7 +37,7 @@ const PIECES: Piece[] = [
  * Christmas artwork placed around the window, behind the page content. It is purely decorative:
  * hidden from assistive technology and never takes pointer input.
  */
-export function ChristmasDecor() {
+export const ChristmasDecor = memo(function ChristmasDecor() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
       {PIECES.map((piece, i) => (
@@ -56,4 +57,4 @@ export function ChristmasDecor() {
       ))}
     </div>
   );
-}
+});
