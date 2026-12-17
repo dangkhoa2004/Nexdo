@@ -118,6 +118,10 @@ export class TaskRepository {
   find(id: string): Promise<Task | null> {
     return Promise.resolve(
       this.store.read((doc) => {
+        if (id.startsWith(HISTORY_PREFIX)) {
+          const entry = historyEntry(doc, id);
+          return entry ? { ...toTask(entry), historical: true } : null;
+        }
         const stored = doc.tasks.find((t) => t.id === id);
         return stored ? toTask(stored) : null;
       }),
@@ -414,7 +418,9 @@ export class TaskRepository {
   listSubtasks(taskId: string): Promise<Subtask[]> {
     return Promise.resolve(
       this.store.read((doc) => {
-        const task = doc.tasks.find((t) => t.id === taskId);
+        const task = taskId.startsWith(HISTORY_PREFIX)
+          ? historyEntry(doc, taskId)
+          : doc.tasks.find((t) => t.id === taskId);
         if (!task) return [];
         return [...task.subtasks].sort(byManualOrder).map((s) => ({ ...s, taskId }));
       }),
@@ -709,6 +715,13 @@ export class TaskRepository {
       doc.completions.push({
         ...this.completion(task, stamp, today),
         ...(nextDueDate ? { occurrenceDate: task.dueDate } : {}),
+        ...(task.subtasks.length > 0
+          ? {
+              subtasks: [...task.subtasks]
+                .sort(byManualOrder)
+                .map((s) => ({ title: s.title, completed: s.completed })),
+            }
+          : {}),
       });
       for (const sub of task.subtasks) {
         sub.completed = false;
@@ -864,19 +877,34 @@ function tasksForList(
     if (query.planDay && day !== query.planDay) continue;
     history.push({
       ...task,
-      id: `history-${entry.id}`,
+      id: `${HISTORY_PREFIX}${entry.id}`,
       historical: true,
       dueDate: day,
       status: "completed",
       completedAt: entry.completedAt,
       recurrence: null,
       reminder: null,
-      subtasks: [],
+      subtasks: (entry.subtasks ?? []).map((s, i) => ({
+        id: `${entry.id}-${String(i)}`,
+        title: s.title,
+        completed: s.completed,
+        sortOrder: i,
+        createdAt: entry.completedAt,
+        updatedAt: entry.completedAt,
+      })),
       details: [],
       attachments: [],
     });
   }
   return [...tasks.values(), ...history];
+}
+
+/** Ids of read-only rows built from the completion log. */
+const HISTORY_PREFIX = "history-";
+
+/** The read-only row for one finished occurrence, as the history lists show it. */
+function historyEntry(doc: NexdoDocument, id: string): StoredTask | null {
+  return tasksForList(doc, { includeHistory: true }).find((t) => t.id === id) ?? null;
 }
 
 function toTask(t: StoredTask): Task {

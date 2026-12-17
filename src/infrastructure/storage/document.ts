@@ -104,6 +104,8 @@ export interface StoredAttachment {
 /** One completed occurrence. Kept when the task is deleted (taskId becomes null). */
 export interface StoredCompletion {
   occurrenceDate?: string | undefined;
+  /** Subtasks as they were when a recurring occurrence was finished (they reset afterwards). */
+  subtasks?: { title: string; completed: boolean }[] | undefined;
   id: string;
   taskId: string | null;
   completedAt: string;
@@ -272,6 +274,7 @@ const documentSchema = z.object({
   completions: z.array(
     z.object({
       occurrenceDate: day.optional(),
+      subtasks: z.array(z.object({ title: z.string(), completed: z.boolean() })).optional(),
       id: z.string(),
       taskId: z.string().nullable(),
       completedAt: instant,

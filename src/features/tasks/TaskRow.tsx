@@ -91,7 +91,6 @@ export const TaskRow = memo(function TaskRow({
         }}
       />
       <button
-        disabled={task.historical}
         type="button"
         onClick={() => {
           onOpen(task.id);

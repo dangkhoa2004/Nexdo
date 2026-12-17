@@ -882,7 +882,7 @@ function CalendarItem({
     ctx.drag.occurrence?.id === task.id &&
       ctx.drag.occurrence.dueDate === task.dueDate &&
       "opacity-40",
-    task.historical ? "cursor-default" : "cursor-grab active:cursor-grabbing",
+    task.historical ? "cursor-pointer" : "cursor-grab active:cursor-grabbing",
   );
   const category =
     task.category !== "other" ? (
@@ -896,7 +896,6 @@ function CalendarItem({
       <CalendarTaskMenu task={task} actions={ctx.actions}>
         <button
           type="button"
-          disabled={task.historical}
           draggable={!task.historical}
           onDragStart={(e) => {
             e.dataTransfer.effectAllowed = "move";
@@ -936,7 +935,6 @@ function CalendarItem({
     <CalendarTaskMenu task={task} actions={ctx.actions}>
       <button
         type="button"
-        disabled={task.historical}
         draggable={!task.historical}
         onDragStart={(e) => {
           e.dataTransfer.effectAllowed = "move";

@@ -56,6 +56,18 @@ export function TaskDetailPanel({
     );
   }
 
+  if (task.historical) {
+    return (
+      <HistoryDetail
+        title={task.title}
+        description={task.description}
+        completedAt={task.completedAt}
+        subtasks={subtasks}
+        onClose={onClose}
+      />
+    );
+  }
+
   const inMyDay = myDay.some((e) => e.taskId === task.id);
 
   return (
@@ -299,5 +311,78 @@ function SubtaskRow({
         </IconButton>
       </div>
     </li>
+  );
+}
+
+/** A finished occurrence of a recurring task: what it was and how its subtasks stood. */
+function HistoryDetail({
+  title,
+  description,
+  completedAt,
+  subtasks,
+  onClose,
+}: {
+  title: string;
+  description: string | null;
+  completedAt: string | null;
+  subtasks: Subtask[];
+  onClose: () => void;
+}) {
+  const t = useMessages(taskMessages).detail;
+  const done = subtasks.filter((s) => s.completed).length;
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex items-start gap-2 border-b border-border px-4 py-3">
+        <p className="min-w-0 flex-1 text-xs text-text-secondary">
+          {t.historyNote(completedAt ? formatInstant(completedAt) : "")}
+        </p>
+        <IconButton label={t.closeDetails} onClick={onClose}>
+          <X size={16} />
+        </IconButton>
+      </div>
+      <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-5 py-4">
+        <h2 className="text-lg font-semibold text-text-muted line-through">{title}</h2>
+        {description ? (
+          <p className="mt-2 text-sm whitespace-pre-wrap text-text-secondary">{description}</p>
+        ) : null}
+        <section aria-labelledby="history-subtasks" className="mt-8 flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <h3 id="history-subtasks" className="text-sm font-semibold text-text-primary">
+              {t.subtasks}
+            </h3>
+            {subtasks.length > 0 ? (
+              <span className="text-xs text-text-muted">
+                {t.subtasksDone(done, subtasks.length)}
+              </span>
+            ) : null}
+          </div>
+          {subtasks.length === 0 ? (
+            <p className="text-xs text-text-muted">{t.noSubtasks}</p>
+          ) : (
+            <ul className="flex flex-col gap-1" aria-label={t.subtasks}>
+              {subtasks.map((sub) => (
+                <li key={sub.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5">
+                  <CompletionCheckbox
+                    title={sub.title}
+                    checked={sub.completed}
+                    disabled
+                    onChange={() => undefined}
+                  />
+                  <span
+                    className={
+                      sub.completed
+                        ? "text-sm text-text-muted line-through"
+                        : "text-sm text-text-primary"
+                    }
+                  >
+                    {sub.title}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </div>
   );
 }

@@ -31,6 +31,8 @@ export const taskMessages = defineMessages({
     detail: {
       loading: "Loading task…",
       missing: "This task no longer exists.",
+      historyNote: (when: string) => `A finished occurrence, completed ${when}. It is read-only.`,
+      noSubtasks: "No subtasks were recorded for this occurrence.",
       inMyDay: "In My Day",
       addToMyDay: "Add to My Day",
       reopen: "Reopen",
@@ -84,6 +86,8 @@ export const taskMessages = defineMessages({
     detail: {
       loading: "Đang tải công việc…",
       missing: "Công việc này không còn tồn tại.",
+      historyNote: (when: string) => `Một lần đã hoàn thành lúc ${when}. Chỉ xem, không sửa được.`,
+      noSubtasks: "Lần này không có công việc con nào được ghi lại.",
       inMyDay: "Trong Ngày của tôi",
       addToMyDay: "Thêm vào Ngày của tôi",
       reopen: "Mở lại",
@@ -137,6 +141,8 @@ export const taskMessages = defineMessages({
     detail: {
       loading: "正在加载任务…",
       missing: "此任务已不存在。",
+      historyNote: (when: string) => `已完成的一次（${when}），仅供查看。`,
+      noSubtasks: "这一次没有记录子任务。",
       inMyDay: "已在我的一天",
       addToMyDay: "添加到我的一天",
       reopen: "重新打开",
