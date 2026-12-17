@@ -46,6 +46,8 @@ export const Snowfall = memo(function Snowfall({ enabled }: { enabled: boolean }
     let battery: BatteryStatus | undefined;
     let disposed = false;
     let frame: number | null = null;
+    let wake: number | undefined;
+    let lastInput = performance.now();
     let last = 0;
     let next = 0;
     let width = 0;
@@ -53,9 +55,22 @@ export const Snowfall = memo(function Snowfall({ enabled }: { enabled: boolean }
     let interval = 1000 / 30;
     const flakes: ReturnType<typeof createFlake>[] = [];
 
+    const stop = () => {
+      window.clearTimeout(wake);
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+      wake = undefined;
+    };
+
     const draw = (now: number) => {
-      frame = requestAnimationFrame(draw);
-      if (now < next - 0.5) return;
+      frame = null;
+      if (now - lastInput >= 60_000) return;
+      // Sleep between paints, including on high-refresh displays. Keep the
+      // target clock independent of the actual refresh rate to avoid drift.
+      if (now < next - 0.5) {
+        frame = requestAnimationFrame(draw);
+        return;
+      }
       const dt = Math.min(Math.max(now - last, 0) / 1000, 0.1);
       last = now;
       next = Math.max(next + interval, now + interval / 2);
@@ -71,14 +86,17 @@ export const Snowfall = memo(function Snowfall({ enabled }: { enabled: boolean }
         const x = flake.x + Math.sin(flake.phase) * flake.drift;
         ctx.drawImage(flake.sprite, x - 16, flake.y - 16);
       }
+      wake = window.setTimeout(() => {
+        wake = undefined;
+        frame = requestAnimationFrame(draw);
+      }, Math.max(0, next - performance.now() - 5));
     };
 
     const sync = () => {
       if (document.hidden || !document.hasFocus() || motion.matches) {
-        if (frame !== null) cancelAnimationFrame(frame);
-        frame = null;
+        stop();
         // Release the full backing store while the window is inactive.
-        canvas.width = canvas.height = 1;
+        if (canvas.width !== 1) canvas.width = canvas.height = 1;
         return;
       }
       const saving = battery?.charging === false;
@@ -104,8 +122,8 @@ export const Snowfall = memo(function Snowfall({ enabled }: { enabled: boolean }
       const count = Math.min(saving ? 28 : 60, Math.max(8, Math.round(area / density)));
       if (flakes.length > count) flakes.length = count;
       while (flakes.length < count) flakes.push(createFlake(w, h, sprites));
-      if (frame === null) {
-        last = next = performance.now();
+      if (frame === null && wake === undefined) {
+        lastInput = last = next = performance.now();
         frame = requestAnimationFrame(draw);
       }
     };
@@ -120,6 +138,13 @@ export const Snowfall = memo(function Snowfall({ enabled }: { enabled: boolean }
       // Keep the standard limits when battery information is unavailable.
     });
 
+    const onInput = () => {
+      if (motion.matches || document.hidden || !document.hasFocus()) return;
+      lastInput = performance.now();
+      if (frame === null && wake === undefined) sync();
+    };
+    const inputs = ["pointermove", "pointerdown", "keydown", "wheel"] as const;
+    for (const event of inputs) window.addEventListener(event, onInput, { passive: true });
     const events = ["resize", "focus", "blur"] as const;
     for (const event of events) window.addEventListener(event, sync);
     document.addEventListener("visibilitychange", sync);
@@ -127,7 +152,8 @@ export const Snowfall = memo(function Snowfall({ enabled }: { enabled: boolean }
     sync();
     return () => {
       disposed = true;
-      if (frame !== null) cancelAnimationFrame(frame);
+      stop();
+      for (const event of inputs) window.removeEventListener(event, onInput);
       for (const event of events) window.removeEventListener(event, sync);
       document.removeEventListener("visibilitychange", sync);
       motion.removeEventListener("change", sync);

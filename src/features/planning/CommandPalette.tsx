@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { Dialog } from "@/components/ui/primitives";
-import { useTasks } from "@/hooks/data";
+import { useQuery } from "@tanstack/react-query";
+import { useRepos } from "@/app/repo-context";
 import { useUiStore } from "@/stores/ui-store";
 import { useMessages } from "@/i18n/react";
 import { planningMessages } from "./messages";
@@ -37,7 +38,24 @@ function PaletteContent({ close }: { close: () => void }) {
   const quickAdd = useUiStore((s) => s.openQuickAdd);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(0);
-  const tasks = useTasks({ search });
+  const { tasks } = useRepos();
+  const needle = search.trim().toLocaleLowerCase();
+  const { data: indexRows } = useQuery({
+    queryKey: ["tasks", "palette"],
+    queryFn: () => tasks.paletteIndex(),
+    enabled: needle.length > 0,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+  const matches = useMemo(() => {
+    const found: { id: string; title: string }[] = [];
+    if (!needle || !indexRows) return found;
+    for (const row of indexRows) {
+      if (row.text.includes(needle)) found.push(row);
+      if (found.length === 20) break;
+    }
+    return found;
+  }, [needle, indexRows]);
   const commands = [
     { label: t.add, run: quickAdd },
     ...(
@@ -61,17 +79,14 @@ function PaletteContent({ close }: { close: () => void }) {
       },
     })),
   ];
-  const needle = search.trim().toLocaleLowerCase();
   const results = [
     ...commands.filter((command) => command.label.toLocaleLowerCase().includes(needle)),
-    ...(needle
-      ? (tasks.data ?? []).slice(0, 20).map((task) => ({
-          label: task.title,
-          run: () => {
-            void navigate("/my-tasks/all?task=" + encodeURIComponent(task.id));
-          },
-        }))
-      : []),
+    ...matches.map((task) => ({
+      label: task.title,
+      run: () => {
+        void navigate("/my-tasks/all?task=" + encodeURIComponent(task.id));
+      },
+    })),
   ];
   const index = Math.min(selected, Math.max(0, results.length - 1));
   const execute = (i: number) => {

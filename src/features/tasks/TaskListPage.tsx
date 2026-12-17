@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { CheckCheck, ListChecks, Plus, Search, Trash2, FolderInput } from "lucide-react";
 import {
@@ -211,6 +211,10 @@ export function TaskListPage({
   const [params, setParams] = useSearchParams();
   const selectedId = params.get("task");
   const [search, setSearch] = useState("");
+  const filterText = useDeferredValue(search);
+  // Deadlines have minute precision. Share one timestamp across all rows.
+  const minute = Math.floor(Date.now() / 60000);
+  const rowTime = useMemo(() => new Date(minute * 60000 + 1), [minute]);
   const [sort, setSort] = useState<SortMode>(settings?.defaultSort ?? "manual");
   const [selection, setSelection] = useState<Set<string>>(new Set());
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
@@ -227,8 +231,8 @@ export function TaskListPage({
   );
   const { data: rawTasks, isPending, isError, error, refetch } = useTasks(query);
   const tasks = useMemo(
-    () => filterAndSort(rawTasks ?? [], view, search, sort).sort(completedLast),
-    [rawTasks, view, search, sort],
+    () => filterAndSort(rawTasks ?? [], view, filterText, sort).sort(completedLast),
+    [rawTasks, view, filterText, sort],
   );
 
   const projectById = useMemo(() => new Map(projects.map((p) => [p.id, p] as const)), [projects]);
@@ -240,23 +244,24 @@ export function TaskListPage({
         }
       : t.views[view.kind];
 
-  const openTask = (id: string) => {
+  const openTask = useCallback((id: string) => {
     const next = new URLSearchParams(params);
     next.set("task", id);
     setParams(next, { replace: false });
-  };
+  }, [params, setParams]);
   const closeTask = () => {
     const next = new URLSearchParams(params);
     next.delete("task");
     setParams(next, { replace: true });
   };
 
-  const toggleComplete = (task: Task) => {
-    mutations.setStatus.mutate({
+  const changeStatus = mutations.setStatus.mutate;
+  const toggleComplete = useCallback((task: Task) => {
+    changeStatus({
       id: task.id,
       status: task.status === "completed" ? "todo" : "completed",
     });
-  };
+  }, [changeStatus]);
 
   const onQuickAdd = async () => {
     const title = quickTitle.trim();
@@ -288,18 +293,21 @@ export function TaskListPage({
   };
 
   const selectedIds = [...selection];
-  const toggleBulk = (id: string, checked: boolean) => {
+  const toggleBulk = useCallback((id: string, checked: boolean) => {
     setSelection((prev) => {
       const next = new Set(prev);
       if (checked) next.add(id);
       else next.delete(id);
       return next;
     });
-  };
-  const selectable = tasks.filter((task) => !task.historical);
+  }, []);
+  const selectable = useMemo(() => tasks.filter((task) => !task.historical), [tasks]);
   const allVisibleSelected = selectable.length > 0 && selectable.every((t) => selection.has(t.id));
 
-  const groups = view.kind === "upcoming" ? groupByDueDate(tasks) : null;
+  const groups = useMemo(
+    () => view.kind === "upcoming" ? groupByDueDate(tasks) : null,
+    [view.kind, tasks],
+  );
 
   return (
     <div className="flex h-full min-h-0">
@@ -495,6 +503,7 @@ export function TaskListPage({
         <div
           className="-mx-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-6"
           role="table"
+          data-long-list={tasks.length > 80 ? "true" : undefined}
           aria-label={meta.title}
         >
           {isPending ? (
@@ -528,7 +537,7 @@ export function TaskListPage({
                     task={t}
                     project={t.projectId ? projectById.get(t.projectId) : undefined}
                     today={today}
-                    now={new Date()}
+                    now={rowTime}
                     selected={selectedId === t.id}
                     checkedForBulk={selection.has(t.id)}
                     onOpen={openTask}
@@ -547,7 +556,7 @@ export function TaskListPage({
                 task={t}
                 project={t.projectId ? projectById.get(t.projectId) : undefined}
                 today={today}
-                now={new Date()}
+                now={rowTime}
                 selected={selectedId === t.id}
                 checkedForBulk={selection.has(t.id)}
                 onOpen={openTask}

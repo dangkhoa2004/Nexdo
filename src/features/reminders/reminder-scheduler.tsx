@@ -50,14 +50,12 @@ export function ReminderScheduler() {
       }
       running = true;
       try {
-        const now = new Date();
-        const due = await tasks.dueReminders(now.toISOString());
+        const { due, next } = tasks.reminderSchedule(new Date().toISOString());
         for (const reminder of due) {
           await tasks.markReminderFired(reminder.taskId);
           await sendNotification(messagesFor(messages).title, reminder.title);
         }
         if (due.length > 0) await invalidateDomains(qc, ["tasks"]);
-        const next = await tasks.nextReminderAt(new Date().toISOString());
         const wait = next ? Date.parse(next) - Date.now() : MAX_WAIT_MS;
         schedule(Math.min(MAX_WAIT_MS, Math.max(1_000, wait)));
       } catch {
@@ -76,10 +74,9 @@ export function ReminderScheduler() {
     window.addEventListener("focus", onFocus);
 
     const unsubscribe = qc.getQueryCache().subscribe((event) => {
-      const queryKey: unknown = (event.query as { queryKey?: unknown }).queryKey;
-      if (!Array.isArray(queryKey)) return;
-      const head: unknown = queryKey[0];
-      if (head !== "tasks") return;
+      // Observer changes (typing, navigation, hover) do not change deadlines.
+      if (event.type !== "updated" || event.query.queryKey[0] !== "tasks") return;
+      if (event.action.type !== "invalidate" && event.action.type !== "success") return;
       clearTimeout(debounce);
       debounce = setTimeout(() => void check(), DEBOUNCE_MS);
     });

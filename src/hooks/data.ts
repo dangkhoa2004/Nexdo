@@ -33,6 +33,8 @@ export function useTasks(query: TaskQuery, options: { keepPrevious?: boolean } =
   return useQuery({
     queryKey: ["tasks", "list", query],
     queryFn: () => tasks.list(query),
+    // Each calendar range has its own key. Keep recent pages for backtracking only.
+    gcTime: query.dueFrom && query.dueTo ? 30_000 : undefined,
     // The calendar keeps showing the previous range while the next one loads, so paging
     // between months slides instead of flashing a loading state.
     placeholderData: options.keepPrevious ? keepPreviousData : undefined,
@@ -113,9 +115,8 @@ export function useSaveTask() {
   return useMutation({
     mutationFn: async ({ id, input }: { id: string | null; input: TaskInput }) =>
       id ? tasks.update(id, input) : tasks.create(input),
-    onSuccess: (task) => {
+    onSuccess: () => {
       void invalidateDomains(qc, TASK_DOMAINS);
-      void qc.invalidateQueries({ queryKey: ["tasks", "detail", task.id] });
     },
   });
 }

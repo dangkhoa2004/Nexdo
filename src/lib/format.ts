@@ -7,9 +7,20 @@ export function dateAtNoon(date: string): Date {
   return new Date(`${date}T12:00:00`);
 }
 
+// Calendar grids and lists reuse a small set of formats across many rows.
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+
 /** Formats a local "YYYY-MM-DD" date in the current language. */
 export function formatDate(date: string, options: Intl.DateTimeFormatOptions): string {
-  return dateAtNoon(date).toLocaleDateString(localeTag(), options);
+  const locale = localeTag();
+  const key = locale + JSON.stringify(options);
+  let formatter = dateFormats.get(key);
+  if (!formatter) {
+    if (dateFormats.size >= 32) dateFormats.clear();
+    formatter = new Intl.DateTimeFormat(locale, options);
+    dateFormats.set(key, formatter);
+  }
+  return formatter.format(dateAtNoon(date));
 }
 
 /** Formats an instant in the current language. */

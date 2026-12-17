@@ -60,6 +60,16 @@ export class TaskRepository {
     private readonly newId: () => string = () => crypto.randomUUID(),
   ) {}
 
+  paletteIndex() {
+    return this.store.read((doc) =>
+      [...doc.tasks].sort(byManualOrder).map(({ id, title, description }) => ({
+        id,
+        title,
+        text: [title, description].join("\n").toLocaleLowerCase(),
+      })),
+    );
+  }
+
   list(query: TaskQuery = {}): Promise<Task[]> {
     const needle = query.search?.trim().toLowerCase() ?? "";
     const ids = query.ids && query.ids.length > 0 ? new Set(query.ids) : null;
@@ -580,28 +590,21 @@ export class TaskRepository {
 
   // ---- reminders ------------------------------------------------------------------------------
 
-  /** Reminders whose fire time has passed and that have not been shown yet. */
-  dueReminders(nowIso: string): Promise<{ taskId: string; title: string; fireAt: string }[]> {
-    return Promise.resolve(
-      this.store.read((doc) =>
-        pendingReminders(doc)
-          .filter((r) => r.fireAt <= nowIso)
-          .sort((a, b) => a.fireAt.localeCompare(b.fireAt)),
-      ),
-    );
-  }
-
-  /** Earliest unfired reminder strictly after `nowIso`, or null. */
-  nextReminderAt(nowIso: string): Promise<string | null> {
-    return Promise.resolve(
-      this.store.read((doc) => {
-        const later = pendingReminders(doc)
-          .map((r) => r.fireAt)
-          .filter((at) => at > nowIso)
-          .sort();
-        return later[0] ?? null;
-      }),
-    );
+  /** Find due notifications and the next deadline in one pass. */
+  reminderSchedule(nowIso: string) {
+    return this.store.read((doc) => {
+      const due: { taskId: string; title: string; fireAt: string }[] = [];
+      let next: string | null = null;
+      for (const task of doc.tasks) {
+        const reminder = task.reminder;
+        if (!reminder || reminder.firedAt !== null || !isOpenStatus(task.status)) continue;
+        const { fireAt } = reminder;
+        if (fireAt <= nowIso) due.push({ taskId: task.id, title: task.title, fireAt });
+        else if (next === null || fireAt < next) next = fireAt;
+      }
+      due.sort((a, b) => a.fireAt.localeCompare(b.fireAt));
+      return { due, next };
+    });
   }
 
   async markReminderFired(taskId: string): Promise<void> {
@@ -979,14 +982,6 @@ function normalizeTags(doc: NexdoDocument, tags: readonly string[], ownerId: str
     if (!result.has(key)) result.set(key, known.get(key) ?? name);
   }
   return [...result.values()].sort(compareTagNames);
-}
-
-function pendingReminders(doc: Readonly<NexdoDocument>) {
-  return doc.tasks.flatMap((t) =>
-    t.reminder && t.reminder.firedAt === null && isOpenStatus(t.status)
-      ? [{ taskId: t.id, title: t.title, fireAt: t.reminder.fireAt }]
-      : [],
-  );
 }
 
 /** Local deadline converted to the UTC fire instant, honouring the offset. */

@@ -882,6 +882,13 @@
   border-radius: 8px;
 }
 
+/* Skip layout and paint for distant rows. Remember actual heights after scrolling. */
+[data-long-list="true"] .row-pad {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 40px;
+  flex-shrink: 0;
+}
+
 .row-pad {
   padding-block: var(--row-py);
 }

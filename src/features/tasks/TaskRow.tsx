@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { CalendarDays, Clock, Repeat, Bell, Flag, Folder } from "lucide-react";
 import { Checkbox, Badge } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -12,7 +13,7 @@ import { useMessages } from "@/i18n/react";
 import { taskMessages } from "./messages";
 import { CompletionCheckbox } from "./CompletionCheckbox";
 
-export function TaskRow({
+export const TaskRow = memo(function TaskRow({
   task,
   project,
   today,
@@ -40,7 +41,7 @@ export function TaskRow({
   showDue?: boolean;
 }) {
   const completed = task.status === "completed";
-  const overdue = isOverdue(task, now, today);
+  const overdue = showDue && isOverdue(task, now, today);
   const due = dueLabel(task.dueDate, task.dueTime, today, task.endTime);
   const priorityColor = PRIORITY_COLORS[task.priority];
   const t = useMessages(taskMessages).row;
@@ -154,4 +155,4 @@ export function TaskRow({
       </div>
     </div>
   );
-}
+});
