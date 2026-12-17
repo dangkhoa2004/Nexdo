@@ -9,7 +9,7 @@ const messages = defineMessages({
     weekdays: (days: string) => `On ${days}`,
     weekly: (n: number, days: string) =>
       `Every ${n > 1 ? `${String(n)} weeks` : "week"} on ${days}`,
-    monthly: (n: number) => (n > 1 ? `Every ${String(n)} months` : "Every month"),
+    monthly: (n: number) => (n > 1 ? `Every ${String(30 * n)} days` : "Every 30 days"),
     custom: (n: number) => `Every ${String(n)} days`,
     separator: ", ",
   },
@@ -18,7 +18,7 @@ const messages = defineMessages({
     weekdays: (days: string) => `Vào ${days}`,
     weekly: (n: number, days: string) =>
       `${n > 1 ? `Mỗi ${String(n)} tuần` : "Hằng tuần"} vào ${days}`,
-    monthly: (n: number) => (n > 1 ? `Mỗi ${String(n)} tháng` : "Hằng tháng"),
+    monthly: (n: number) => (n > 1 ? `Mỗi ${String(30 * n)} ngày` : "Mỗi 30 ngày"),
     custom: (n: number) => `Mỗi ${String(n)} ngày`,
     separator: ", ",
   },
@@ -26,7 +26,7 @@ const messages = defineMessages({
     daily: "每天",
     weekdays: (days: string) => `每${days}`,
     weekly: (n: number, days: string) => `${n > 1 ? `每 ${String(n)} 周` : "每周"}的${days}`,
-    monthly: (n: number) => (n > 1 ? `每 ${String(n)} 个月` : "每月"),
+    monthly: (n: number) => (n > 1 ? `每 ${String(30 * n)} 天` : "每 30 天"),
     custom: (n: number) => `每 ${String(n)} 天`,
     separator: "、",
   },

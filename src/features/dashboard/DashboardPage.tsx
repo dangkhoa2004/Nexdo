@@ -7,7 +7,7 @@ import { useDashboardData, localToday, useTaskMutations } from "@/hooks/data";
 import { useUiStore } from "@/stores/ui-store";
 import { greeting, formatDuration, relativeDayLabel } from "@/lib/format";
 import { addDays, dayIndex } from "@/domain/calendar-date";
-import { isOverdue, compareDue, isOpenStatus } from "@/domain/task-rules";
+import { isOverdue, compareDue, completedLast, isOpenStatus } from "@/domain/task-rules";
 import { TaskRow } from "@/features/tasks/TaskRow";
 import { useProjects } from "@/hooks/data";
 import type { Task } from "@/domain/types";
@@ -181,7 +181,7 @@ export function DashboardPage() {
   const todayIds = new Set(todays.map((e) => e.taskId));
   const todayTasks = allTasks
     .filter((t) => t.status !== "cancelled" && (todayIds.has(t.id) || t.dueDate === today))
-    .sort(compareDue);
+    .sort((a, b) => completedLast(a, b) || compareDue(a, b));
   const completionPercent = overview.total === 0 ? 0 : (overview.completed / overview.total) * 100;
   const planTotal = todayTasks.length;
   const planDone = todayTasks.filter((t) => t.status === "completed").length;

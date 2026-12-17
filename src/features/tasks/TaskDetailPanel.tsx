@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Plus, Sun, Trash2, X } from "lucide-react";
-import { Button, Checkbox, ConfirmDialog, IconButton, Input } from "@/components/ui/primitives";
+import { Button, ConfirmDialog, IconButton, Input } from "@/components/ui/primitives";
+import { CompletionCheckbox } from "./CompletionCheckbox";
 import {
   useMyDayEntries,
   useSubtaskMutations,
@@ -240,10 +241,10 @@ function SubtaskRow({
   const t = useMessages(taskMessages).detail;
   return (
     <li className="group flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-surface-elevated">
-      <Checkbox
-        label={t.completeSubtask(subtask.title)}
+      <CompletionCheckbox
+        title={subtask.title}
         checked={subtask.completed}
-        onCheckedChange={onToggle}
+        onChange={onToggle}
       />
       {draft === null ? (
         <button

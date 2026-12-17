@@ -562,6 +562,8 @@
     min-width: 7.5rem;
     background: var(--noel-button) center / 100% 100% no-repeat;
     border-color: transparent;
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.7), 0 0 3px rgb(80 0 0 / 0.55);
     box-shadow: 0 6px 16px -8px rgb(120 10 20 / 0.55);
   }
   .btn-primary:hover:not(:disabled) {

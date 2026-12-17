@@ -359,7 +359,7 @@ export function useDashboardData(today: string) {
       const [overview, allTasks, days, todays, projectList, progress, focusTotals] =
         await Promise.all([
           stats.overview(today),
-          tasks.list({}),
+          tasks.list({ planDay: today }),
           stats.completionsByDay(weekStart, today),
           myDay.entriesFor(today),
           projects.list(false),

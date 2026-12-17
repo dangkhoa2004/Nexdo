@@ -13,8 +13,9 @@ import {
 } from "@/components/ui/primitives";
 import { useProjects, useTaskMutations, useTasks, localToday } from "@/hooks/data";
 import { useSettings } from "@/hooks/use-settings";
-import { useUiStore, type TaskStatusFilter } from "@/stores/ui-store";
+import type { TaskStatusFilter } from "@/stores/ui-store";
 import {
+  completedLast,
   comparePriority,
   compareDue,
   validateTaskInput,
@@ -22,7 +23,7 @@ import {
 } from "@/domain/task-rules";
 import { relativeDayLabel } from "@/lib/format";
 import { addDays } from "@/domain/calendar-date";
-import { OPEN_STATUSES, type SortMode, type Task, type TaskStatus } from "@/domain/types";
+import { OPEN_STATUSES, type SortMode, type Task } from "@/domain/types";
 import type { TaskQuery } from "@/infrastructure/repositories/task-repository";
 import { useSaveTask } from "@/hooks/data";
 import { TaskRow } from "./TaskRow";
@@ -47,7 +48,7 @@ const messages = defineMessages({
       inbox: { title: "Inbox", subtitle: "Tasks without a project." },
       upcoming: {
         title: "Upcoming",
-        subtitle: "Open tasks due from today onward, grouped by date.",
+        subtitle: "Tasks due from today onward, grouped by date.",
       },
       all: { title: "All tasks", subtitle: "Everything in one place." },
       completed: { title: "Completed", subtitle: "Finished tasks, most recent first." },
@@ -98,7 +99,7 @@ const messages = defineMessages({
       inbox: { title: "Hộp thư", subtitle: "Các công việc không thuộc dự án nào." },
       upcoming: {
         title: "Sắp tới",
-        subtitle: "Công việc chưa xong đến hạn từ hôm nay trở đi, nhóm theo ngày.",
+        subtitle: "Công việc đến hạn từ hôm nay trở đi, nhóm theo ngày.",
       },
       all: { title: "Tất cả công việc", subtitle: "Mọi thứ ở cùng một chỗ." },
       completed: { title: "Đã hoàn thành", subtitle: "Công việc đã xong, mới nhất trước." },
@@ -147,7 +148,7 @@ const messages = defineMessages({
   zh: {
     views: {
       inbox: { title: "收件箱", subtitle: "不属于任何项目的任务。" },
-      upcoming: { title: "即将到来", subtitle: "从今天起到期的未完成任务，按日期分组。" },
+      upcoming: { title: "即将到来", subtitle: "从今天起到期的任务，按日期分组。" },
       all: { title: "全部任务", subtitle: "所有任务集中在这里。" },
       completed: { title: "已完成", subtitle: "已完成的任务，最新的在前。" },
       project: { title: "项目", subtitle: "此项目中的任务。" },
@@ -206,8 +207,7 @@ export function TaskListPage({
   const today = localToday();
   const { data: settings } = useSettings();
   const { data: projects = [] } = useProjects(true);
-  const statusFilter = useUiStore((s) => s.taskStatusFilter);
-  const setStatusFilter = useUiStore((s) => s.setTaskStatusFilter);
+  const [statusFilter, setStatusFilter] = useState<TaskStatusFilter>("all");
   const [params, setParams] = useSearchParams();
   const selectedId = params.get("task");
   const [search, setSearch] = useState("");
@@ -227,8 +227,8 @@ export function TaskListPage({
   );
   const { data: rawTasks, isPending, isError, error, refetch } = useTasks(query);
   const tasks = useMemo(
-    () => filterAndSort(rawTasks ?? [], view, statusFilter, search, sort),
-    [rawTasks, view, statusFilter, search, sort],
+    () => filterAndSort(rawTasks ?? [], view, search, sort).sort(completedLast),
+    [rawTasks, view, search, sort],
   );
 
   const projectById = useMemo(() => new Map(projects.map((p) => [p.id, p] as const)), [projects]);
@@ -296,7 +296,8 @@ export function TaskListPage({
       return next;
     });
   };
-  const allVisibleSelected = tasks.length > 0 && tasks.every((t) => selection.has(t.id));
+  const selectable = tasks.filter((task) => !task.historical);
+  const allVisibleSelected = selectable.length > 0 && selectable.every((t) => selection.has(t.id));
 
   const groups = view.kind === "upcoming" ? groupByDueDate(tasks) : null;
 
@@ -378,7 +379,10 @@ export function TaskListPage({
                   { value: "all", label: t.filterAll },
                 ] satisfies { value: TaskStatusFilter; label: string }[]
               }
-              onChange={setStatusFilter}
+              onChange={(value) => {
+                setSelection(new Set());
+                setStatusFilter(value);
+              }}
             />
           ) : null}
           <Select
@@ -478,8 +482,9 @@ export function TaskListPage({
               type="checkbox"
               className="accent-[var(--primary)]"
               checked={allVisibleSelected}
+              disabled={!selectable.length}
               onChange={(e) => {
-                setSelection(e.target.checked ? new Set(tasks.map((t) => t.id)) : new Set());
+                setSelection(e.target.checked ? new Set(selectable.map((t) => t.id)) : new Set());
               }}
               aria-label={t.selectAll}
             />
@@ -589,40 +594,24 @@ export function TaskListPage({
 }
 
 function buildQuery(view: TaskView, statusFilter: TaskStatusFilter, today: string): TaskQuery {
-  const open: TaskStatus[] = [...OPEN_STATUSES];
-  switch (view.kind) {
-    case "inbox":
-      return { projectId: null, statuses: open };
-    case "upcoming":
-      // Today included, so something later today is not missing from the list.
-      return { statuses: open, dueFrom: today };
-    case "completed":
-      return { statuses: ["completed"] };
-    case "project":
-      return {
-        projectId: view.projectId,
-        statuses:
-          statusFilter === "all" ? undefined : statusFilter === "completed" ? ["completed"] : open,
-      };
-    case "all":
-      return {
-        statuses:
-          statusFilter === "all" ? undefined : statusFilter === "completed" ? ["completed"] : open,
-      };
-  }
+  if (view.kind === "completed") return { statuses: ["completed"], includeHistory: true };
+  const query: TaskQuery = { includeHistory: statusFilter !== "open" };
+  if (statusFilter === "open") query.statuses = OPEN_STATUSES;
+  if (statusFilter === "completed") query.statuses = ["completed"];
+  if (view.kind === "inbox") query.projectId = null;
+  if (view.kind === "project") query.projectId = view.projectId;
+  if (view.kind === "upcoming") query.dueFrom = today;
+  return query;
 }
 
 function filterAndSort(
   tasks: readonly Task[],
   view: TaskView,
-  statusFilter: TaskStatusFilter,
   search: string,
   sort: SortMode,
 ): Task[] {
   const needle = search.trim().toLowerCase();
   let out = tasks.filter((t) => t.status !== "cancelled");
-  if (view.kind === "project" && statusFilter === "completed")
-    out = out.filter((t) => t.status === "completed");
   if (needle) {
     out = out.filter(
       (t) =>
@@ -632,6 +621,8 @@ function filterAndSort(
     );
   }
   const copy = [...out];
+  if (view.kind === "completed" && sort === "manual")
+    return copy.sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""));
   switch (sort) {
     case "manual":
       return copy.sort((a, b) => a.sortOrder - b.sortOrder);
@@ -656,7 +647,7 @@ function groupByDueDate(tasks: readonly Task[]): { day: string; tasks: Task[] }[
     list.push(t);
     map.set(key, list);
   }
-  return [...map.entries()].map(([day, list]) => ({ day, tasks: list }));
+  return [...map.entries()].map(([day, list]) => ({ day, tasks: list.sort(completedLast) }));
 }
 
 function emptyTitle(t: ListText, view: TaskView, filter: TaskStatusFilter, search: string): string {

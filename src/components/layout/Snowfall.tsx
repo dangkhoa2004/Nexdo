@@ -10,7 +10,7 @@ interface Flake {
   alpha: number;
 }
 
-const FLAKE_COUNT = 160;
+const FLAKE_COUNT = 80;
 
 /**
  * Falling snow drawn on a canvas over the whole window. It never takes pointer input, pauses when

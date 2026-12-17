@@ -120,7 +120,7 @@ export function MyDayPage() {
   const today = localToday();
   const now = new Date();
   const { data: entries = [], isPending: entriesPending } = useMyDayEntries(today);
-  const { data: allTasks = [], isPending: tasksPending } = useTasks({});
+  const { data: allTasks = [], isPending: tasksPending } = useTasks({ planDay: today });
   const { data: projects = [] } = useProjects(true);
   const { myDay } = useRepos();
   const { data: settings } = useSettings();
@@ -168,7 +168,9 @@ export function MyDayPage() {
         .sort((a, b) => (a.dueTime ?? "").localeCompare(b.dueTime ?? "")),
     [allTasks, entries, today],
   );
-  const scheduledDone = dueTodaySuggestions.filter((t) => t.status === "completed").length;
+  const scheduledOpen = dueTodaySuggestions.filter((t) => t.status !== "completed");
+  const scheduledDone = dueTodaySuggestions.filter((t) => t.status === "completed");
+  const completed = [...partition.completed, ...scheduledDone];
   const projectById = useMemo(() => new Map(projects.map((p) => [p.id, p] as const)), [projects]);
 
   const openTask = (id: string) => {
@@ -247,9 +249,7 @@ export function MyDayPage() {
 
         <Card className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between">
-            <p className="text-sm text-text-secondary">
-              {t.doneToday(partition.completed.length + scheduledDone, total)}
-            </p>
+            <p className="text-sm text-text-secondary">{t.doneToday(completed.length, total)}</p>
             <p className="text-2xl font-semibold text-text-primary">{Math.round(percent)}%</p>
           </div>
           <ProgressBar value={percent} label={t.completion} />
@@ -300,9 +300,9 @@ export function MyDayPage() {
           <EmptyState icon={<Sun size={20} />} title={t.emptyTitle} description={t.emptyBody} />
         ) : null}
 
-        {dueTodaySuggestions.length > 0 ? (
-          <Section title={t.dueToday} count={dueTodaySuggestions.length} hint={t.dueTodayHint}>
-            {dueTodaySuggestions.map((t) => (
+        {scheduledOpen.length > 0 ? (
+          <Section title={t.dueToday} count={scheduledOpen.length} hint={t.dueTodayHint}>
+            {scheduledOpen.map((t) => (
               <DayRow
                 key={t.id}
                 task={t}
@@ -376,9 +376,9 @@ export function MyDayPage() {
           </Section>
         ) : null}
 
-        {partition.completed.length > 0 ? (
-          <Section title={t.completed} count={partition.completed.length}>
-            {partition.completed.map((t) => (
+        {completed.length > 0 ? (
+          <Section title={t.completed} count={completed.length}>
+            {completed.map((t) => (
               <DayRow
                 key={t.id}
                 task={t}
@@ -386,9 +386,13 @@ export function MyDayPage() {
                 projectById={projectById}
                 selected={selectedId === t.id}
                 onOpen={openTask}
-                onRemove={() => {
-                  mutations.removeFromMyDay.mutate({ id: t.id, day: today });
-                }}
+                onRemove={
+                  scheduledDone.includes(t)
+                    ? undefined
+                    : () => {
+                        mutations.removeFromMyDay.mutate({ id: t.id, day: today });
+                      }
+                }
               />
             ))}
           </Section>
@@ -470,7 +474,7 @@ function DayRow({
   selected: boolean;
   onOpen: (id: string) => void;
   /** Takes the task out of My Day; absent for tasks shown because they are due today. */
-  onRemove?: () => void;
+  onRemove?: (() => void) | undefined;
 }) {
   const mutations = useTaskMutations();
   const today = localToday();
@@ -493,7 +497,7 @@ function DayRow({
           }}
         />
       </div>
-      {onRemove ? (
+      {onRemove && !task.historical ? (
         <IconButton
           label={t.remove(task.title)}
           onClick={onRemove}

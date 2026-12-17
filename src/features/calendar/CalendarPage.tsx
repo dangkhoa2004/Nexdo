@@ -15,7 +15,7 @@ import { taskMessages } from "@/features/tasks/messages";
 import { useSettings } from "@/hooks/use-settings";
 import { addDays, isDateOnly, weekdayOf } from "@/domain/calendar-date";
 import { occurrencesInRange } from "@/domain/recurrence";
-import { compareDue, isOverdue } from "@/domain/task-rules";
+import { compareDue, completedLast, isOverdue } from "@/domain/task-rules";
 import { TaskForm } from "@/features/tasks/TaskForm";
 import { DetailAside } from "@/components/layout/DetailAside";
 import { TaskDetailPanel } from "@/features/tasks/TaskDetailPanel";
@@ -26,6 +26,8 @@ import { common } from "@/i18n/common";
 import { defineMessages } from "@/i18n/core";
 import { useMessages } from "@/i18n/react";
 import type { Project, Task } from "@/domain/types";
+import { vietnamHoliday } from "@/domain/vietnam-holidays";
+import { activeLanguage } from "@/i18n/core";
 import type { TaskQuery } from "@/infrastructure/repositories/task-repository";
 
 type CalendarMode = "day" | "week" | "month";
@@ -154,7 +156,7 @@ export function CalendarPage() {
 
   const range = useMemo(() => visibleRange(mode, anchor, weekStart), [mode, anchor, weekStart]);
   const query: TaskQuery = useMemo(
-    () => ({ dueFrom: range.from, dueTo: range.to, includeRecurring: true }),
+    () => ({ dueFrom: range.from, dueTo: range.to, includeRecurring: true, includeHistory: true }),
     [range],
   );
   const { data: tasks, isPending } = useTasks(query, { keepPrevious: true });
@@ -188,7 +190,7 @@ export function CalendarPage() {
     };
     for (const task of tasks ?? []) {
       if (!task.dueDate || task.status === "cancelled") continue;
-      if (!task.recurrence || !task.recurrenceAnchor) {
+      if (task.status === "completed" || !task.recurrence || !task.recurrenceAnchor) {
         add(task.dueDate, task);
         continue;
       }
@@ -549,6 +551,7 @@ function MonthGrid({
     >
       {cells.map((day, index) => {
         const items = byDay.get(day) ?? [];
+        const holiday = vietnamHoliday(day);
         const firstRow = index < 7;
         const inMonth = day.slice(0, 7) === month;
         const isToday = day === ctx.today;
@@ -605,6 +608,14 @@ function MonthGrid({
             {shown.map((task) => (
               <CalendarItem key={task.id} task={task} ctx={ctx} />
             ))}
+            {holiday ? (
+              <span
+                className="truncate rounded-md bg-danger/12 px-2 py-1 text-[10px] font-medium text-danger"
+                title={holiday.name[activeLanguage()]}
+              >
+                {holiday.name[activeLanguage()]}
+              </span>
+            ) : null}
             {hidden > 0 ? (
               <button
                 type="button"
@@ -653,6 +664,7 @@ function WeekGrid({
     >
       {days.map((day, index) => {
         const items = byDay.get(day) ?? [];
+        const holiday = vietnamHoliday(day);
         const isToday = day === ctx.today;
         return (
           <div
@@ -693,6 +705,14 @@ function WeekGrid({
               >
                 {Number(day.slice(8, 10))}
               </button>
+              {holiday ? (
+                <span
+                  className="max-w-full truncate rounded-md bg-danger/12 px-2 py-1 text-[10px] font-medium text-danger"
+                  title={holiday.name[activeLanguage()]}
+                >
+                  {holiday.name[activeLanguage()]}
+                </span>
+              ) : null}
             </div>
             <div
               className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 py-2"
@@ -737,6 +757,7 @@ function DayAgenda({
   onCreate: (date: string) => void;
 }) {
   const c = useMessages(common);
+  const holiday = vietnamHoliday(date);
   const timed = tasks.filter((task) => task.dueTime);
   const untimed = tasks.filter((task) => !task.dueTime);
   return (
@@ -745,6 +766,11 @@ function DayAgenda({
         <p className="text-sm text-text-secondary">
           {c.taskCount(tasks.length)} · {relativeDayLabel(date, ctx.today)}
         </p>
+        {holiday ? (
+          <span className="rounded-md bg-danger/12 px-2 py-1 text-xs font-medium text-danger">
+            {holiday.name[activeLanguage()]}
+          </span>
+        ) : null}
         <Button
           variant="primary"
           size="sm"
@@ -812,7 +838,7 @@ function CalendarItem({
     selected && "ring-2 ring-primary ring-offset-1 ring-offset-surface",
     done && "opacity-60",
     ctx.drag.taskId === task.id && "opacity-40",
-    "cursor-grab active:cursor-grabbing",
+    task.historical ? "cursor-default" : "cursor-grab active:cursor-grabbing",
   );
   const category =
     task.category !== "other" ? (
@@ -826,7 +852,8 @@ function CalendarItem({
       <CalendarTaskMenu task={task} actions={ctx.actions}>
         <button
           type="button"
-          draggable={!task.repeatInstance}
+          disabled={task.historical}
+          draggable={!task.repeatInstance && !task.historical}
           onDragStart={(e) => {
             e.dataTransfer.effectAllowed = "move";
             e.dataTransfer.setData(DRAG_TYPE, task.id);
@@ -865,7 +892,8 @@ function CalendarItem({
     <CalendarTaskMenu task={task} actions={ctx.actions}>
       <button
         type="button"
-        draggable={!task.repeatInstance}
+        disabled={task.historical}
+        draggable={!task.repeatInstance && !task.historical}
         onDragStart={(e) => {
           e.dataTransfer.effectAllowed = "move";
           e.dataTransfer.setData(DRAG_TYPE, task.id);
@@ -905,6 +933,7 @@ function CalendarItem({
 
 /** All-day tasks first (as bars, like Google Calendar), then by time. */
 function compareCalendarItems(a: Task, b: Task): number {
+  if (completedLast(a, b)) return completedLast(a, b);
   if (!a.dueTime && b.dueTime) return -1;
   if (a.dueTime && !b.dueTime) return 1;
   return compareDue(a, b);

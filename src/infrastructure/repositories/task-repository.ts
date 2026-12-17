@@ -38,6 +38,8 @@ export interface TaskQuery {
    * can fall inside the window. The calendar expands them; other lists must not.
    */
   includeRecurring?: boolean;
+  includeHistory?: boolean;
+  planDay?: string;
   statuses?: readonly TaskStatus[];
   /** undefined = any project, null = Inbox (no project), string = that project. */
   projectId?: string | null;
@@ -64,7 +66,7 @@ export class TaskRepository {
     const statuses = query.statuses && query.statuses.length > 0 ? new Set(query.statuses) : null;
     return Promise.resolve(
       this.store.read((doc) =>
-        doc.tasks
+        tasksForList(doc, query)
           .filter((t) => {
             if (statuses && !statuses.has(t.status)) return false;
             if (query.projectId === null && t.projectId !== null) return false;
@@ -84,7 +86,10 @@ export class TaskRepository {
             return true;
           })
           .sort(byManualOrder)
-          .map(toTask),
+          .map((task) => ({
+            ...toTask(task),
+            ...(task.historical ? { historical: true } : {}),
+          })),
       ),
     );
   }
@@ -607,7 +612,10 @@ export class TaskRepository {
         task.dueDate,
         today,
       );
-      doc.completions.push(this.completion(task, stamp, today));
+      doc.completions.push({
+        ...this.completion(task, stamp, today),
+        ...(nextDueDate ? { occurrenceDate: task.dueDate } : {}),
+      });
       for (const sub of task.subtasks) {
         sub.completed = false;
         sub.updatedAt = stamp;
@@ -713,6 +721,68 @@ function byManualOrder(
 
 function compareTagNames(a: string, b: string): number {
   return a.localeCompare(b, undefined, { sensitivity: "base" });
+}
+
+function tasksForList(
+  doc: NexdoDocument,
+  query: TaskQuery,
+): (StoredTask & { historical?: boolean })[] {
+  if (!query.includeHistory && !query.planDay) return doc.tasks;
+  const pinned = new Set(doc.myDay.filter((e) => e.day === query.planDay).map((e) => e.taskId));
+  const tasks = new Map<string, StoredTask & { historical?: boolean }>(
+    doc.tasks.map((task) => [task.id, task]),
+  );
+  const history: (StoredTask & { historical: true })[] = [];
+  const previous = new Map<string, string>();
+  for (const entry of doc.completions) {
+    const task = entry.taskId && tasks.get(entry.taskId);
+    if (!task) continue;
+    let day = entry.occurrenceDate;
+    if (!day && task.status === "completed" && task.completedAt === entry.completedAt) continue;
+    // Older files only recorded when the user checked the box. Replay the schedule
+    // from its anchor, including any missed dates skipped on late completion.
+    if (!day && task.recurrence && task.occurrenceCount && task.dueDate) {
+      const anchor = task.recurrence.anchorDate;
+      day = previous.get(task.id) ?? anchor;
+      if (day >= task.dueDate) continue;
+      const { nextDueDate } = advanceAfterCompletion(
+        ruleOf(task.recurrence),
+        anchor,
+        day,
+        entry.localDay,
+      );
+      previous.set(task.id, nextDueDate ?? task.dueDate);
+    }
+    if (!day) continue;
+    // Keep the pinned row tied to the occurrence finished today as the series advances.
+    if (query.planDay && pinned.has(task.id) && entry.localDay === query.planDay) {
+      tasks.set(task.id, {
+        ...task,
+        dueDate: day,
+        status: "completed",
+        completedAt: entry.completedAt,
+        recurrence: null,
+        reminder: null,
+        historical: true,
+      });
+      continue;
+    }
+    if (query.planDay && day !== query.planDay) continue;
+    history.push({
+      ...task,
+      id: `history-${entry.id}`,
+      historical: true,
+      dueDate: day,
+      status: "completed",
+      completedAt: entry.completedAt,
+      recurrence: null,
+      reminder: null,
+      subtasks: [],
+      details: [],
+      attachments: [],
+    });
+  }
+  return [...tasks.values(), ...history];
 }
 
 function toTask(t: StoredTask): Task {

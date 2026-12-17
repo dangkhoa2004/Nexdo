@@ -219,6 +219,10 @@ export function comparePriority(a: Task, b: Task): number {
   return a.sortOrder - b.sortOrder;
 }
 
+export function completedLast(a: Task, b: Task): number {
+  return Number(a.status === "completed") - Number(b.status === "completed");
+}
+
 /** Earlier due dates first; undated tasks last. */
 export function compareDue(a: Task, b: Task): number {
   const byDue = compareNullableStrings(a.dueDate, b.dueDate);

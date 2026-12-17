@@ -10,12 +10,20 @@ interface Piece {
   height: string;
   /** Position. Edges are preferred so the page content stays readable. */
   place: CSSProperties;
+  opacity?: number;
+  filter?: string;
 }
 
 // Each piece is about half the size of the first version, and there are more of them.
 const PIECES: Piece[] = [
   { src: tree, height: "min(20vh,190px)", place: { left: "13.5rem", bottom: 0 } },
-  { src: santa, height: "min(25vh,230px)", place: { right: 0, bottom: 0 } },
+  {
+    src: santa,
+    height: "min(25vh,230px)",
+    place: { right: 0, bottom: 0 },
+    opacity: 0.38,
+    filter: "saturate(0.82) brightness(0.78)",
+  },
   { src: snowman, height: "min(13vh,120px)", place: { right: "1%", top: "11vh" } },
   { src: gift, height: "min(9vh,80px)", place: { left: "58%", bottom: "1%" } },
   { src: gift, height: "min(7vh,64px)", place: { left: "34%", bottom: "2%" } },
@@ -38,7 +46,12 @@ export function ChristmasDecor() {
           alt=""
           draggable={false}
           className="absolute w-auto select-none"
-          style={{ height: piece.height, ...piece.place }}
+          style={{
+            height: piece.height,
+            opacity: piece.opacity,
+            filter: piece.filter,
+            ...piece.place,
+          }}
         />
       ))}
     </div>

@@ -4,18 +4,19 @@
  * - A recurring task is ONE record. Its due date is advanced to the next occurrence when an
  *   occurrence is completed. Future instances are never materialised, so no unbounded
  *   generation happens.
- * - Occurrences are anchored on the task's original due date (the anchor). Month-end
- *   anchors clamp to the last day of shorter months but return to the anchor day afterwards
- *   (anchor 31 Jan -> 28 Feb -> 31 Mar).
+ * - Occurrences are anchored on the task's original due date (the anchor). A "monthly" rule
+ *   is a 30-day cycle: every 30 x interval days from the anchor (17 Dec -> 16 Jan -> 15 Feb).
  * - Missed occurrences are skipped, not backfilled: the next occurrence is always strictly
  *   after the later of the completed occurrence date and today.
  * - An occurrence after the rule's endDate does not exist; the task then stops recurring.
  * - All computation is calendar arithmetic on "YYYY-MM-DD" values, so DST and time zones
  *   cannot shift a date.
  */
-import { dateFromIndex, dayIndex, daysInMonth, weekdayOf } from "./calendar-date";
+import { dateFromIndex, dayIndex, weekdayOf } from "./calendar-date";
 import type { RecurrenceRule } from "./types";
 
+/** A monthly cycle is 30 days long, not the same day next month. */
+const DAYS_PER_MONTH = 30;
 const WEEKDAYS_MON_FRI = [1, 2, 3, 4, 5] as const;
 
 /** Normalises a rule: "weekdays" always uses interval 1; weekday lists are sorted and unique. */
@@ -39,31 +40,30 @@ export function nextOccurrence(rule: RecurrenceRule, anchor: string, after: stri
   const r = normalizeRule(rule);
   const anchorIdx = dayIndex(anchor);
   const start = Math.max(anchorIdx, dayIndex(after) + 1);
-  const found = findOccurrenceIdx(r, anchor, anchorIdx, start);
+  const found = findOccurrenceIdx(r, anchorIdx, start);
   if (found === null) return null;
   const date = dateFromIndex(found);
   if (r.endDate !== null && date > r.endDate) return null;
   return date;
 }
 
-function findOccurrenceIdx(
-  r: RecurrenceRule,
-  anchor: string,
-  anchorIdx: number,
-  start: number,
-): number | null {
+function findOccurrenceIdx(r: RecurrenceRule, anchorIdx: number, start: number): number | null {
   switch (r.frequency) {
     case "daily":
-    case "custom": {
-      const step = r.frequency === "daily" ? 1 : r.interval;
+    case "custom":
+    case "monthly": {
+      const step =
+        r.frequency === "daily"
+          ? 1
+          : r.frequency === "monthly"
+            ? DAYS_PER_MONTH * r.interval
+            : r.interval;
       const k = Math.ceil((start - anchorIdx) / step);
       return anchorIdx + k * step;
     }
     case "weekly":
     case "weekdays":
       return findWeeklyIdx(r, anchorIdx, start);
-    case "monthly":
-      return findMonthlyIdx(r.interval, anchor, start);
   }
 }
 
@@ -79,24 +79,6 @@ function findWeeklyIdx(r: RecurrenceRule, anchorIdx: number, start: number): num
     if (days.includes(weekdayOf(dateFromIndex(d)))) return d;
   }
   return limit; // unreachable for valid rules; keeps the function total
-}
-
-function findMonthlyIdx(interval: number, anchor: string, start: number): number {
-  const [y, m, d] = anchor.split("-").map(Number) as [number, number, number];
-  const anchorMonth = y * 12 + (m - 1);
-  const startDate = dateFromIndex(start);
-  const [sy, sm] = startDate.split("-").map(Number) as [number, number];
-  const startMonth = sy * 12 + (sm - 1);
-  let j = Math.max(0, Math.ceil((startMonth - anchorMonth) / interval));
-  for (let guard = 0; guard < 4; guard++, j++) {
-    const monthIdx = anchorMonth + j * interval;
-    const year = Math.floor(monthIdx / 12);
-    const month0 = monthIdx % 12;
-    const day = Math.min(d, daysInMonth(year, month0));
-    const candidate = Date.UTC(year, month0, day) / 86_400_000;
-    if (candidate >= start) return candidate;
-  }
-  return start; // unreachable: at most one month step is needed
 }
 
 /**
@@ -154,7 +136,7 @@ export function describeRule(rule: RecurrenceRule): string {
     case "weekly":
       return `Every ${r.interval > 1 ? `${r.interval} weeks` : "week"} on ${r.weekdays.map((d) => names[d]).join(", ")}`;
     case "monthly":
-      return r.interval > 1 ? `Every ${r.interval} months` : "Every month";
+      return `Every ${DAYS_PER_MONTH * r.interval} days`;
     case "custom":
       return `Every ${r.interval} days`;
   }

@@ -48,6 +48,7 @@ export function CalendarTaskMenu({
   children: ReactNode;
 }) {
   const t = useMessages(messages);
+  if (task.historical) return <>{children}</>;
   const done = task.status === "completed";
   // A later occurrence has no stored record: completing it would act on the next real one.
   const showDone = !task.repeatInstance;

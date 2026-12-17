@@ -97,6 +97,8 @@ export interface Task {
   recurrenceAnchor?: string | null;
   /** Set on a calendar copy of a repeating task for a later occurrence that is not stored. */
   repeatInstance?: boolean;
+  /** Read-only entry from the completion log, independent of the active series. */
+  historical?: boolean;
   /** How many recurring occurrences have been completed so far. */
   occurrenceCount: number;
   tags: string[];
