@@ -351,8 +351,8 @@ function SidebarDecor() {
       aria-hidden
       className="pointer-events-none mt-auto flex items-end justify-center gap-2 pt-6 select-none"
     >
-      <img src={tree} alt="" draggable={false} className="h-16 w-auto" />
-      <img src={gift} alt="" draggable={false} className="h-9 w-auto" />
+      <img src={tree} alt="" draggable={false} className="christmas-artwork h-16 w-auto" />
+      <img src={gift} alt="" draggable={false} className="christmas-artwork h-9 w-auto" />
     </div>
   );
 }
