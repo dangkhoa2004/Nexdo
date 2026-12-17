@@ -50,6 +50,8 @@ export interface RecurrenceRule {
   interval: number;
   /** Used by "weekly" and "weekdays". Sorted, unique, values 0..6. */
   weekdays: number[];
+  /** Future dates detached from this series by a calendar move. */
+  excludedDates?: string[];
   /** Last local date an occurrence may fall on, or null for no end. */
   endDate: string | null;
 }

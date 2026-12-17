@@ -39,12 +39,15 @@ export function normalizeRule(rule: RecurrenceRule): RecurrenceRule {
 export function nextOccurrence(rule: RecurrenceRule, anchor: string, after: string): string | null {
   const r = normalizeRule(rule);
   const anchorIdx = dayIndex(anchor);
-  const start = Math.max(anchorIdx, dayIndex(after) + 1);
-  const found = findOccurrenceIdx(r, anchorIdx, start);
-  if (found === null) return null;
-  const date = dateFromIndex(found);
-  if (r.endDate !== null && date > r.endDate) return null;
-  return date;
+  let start = Math.max(anchorIdx, dayIndex(after) + 1);
+  for (;;) {
+    const found = findOccurrenceIdx(r, anchorIdx, start);
+    if (found === null) return null;
+    const date = dateFromIndex(found);
+    if (r.endDate !== null && date > r.endDate) return null;
+    if (!r.excludedDates?.includes(date)) return date;
+    start = found + 1;
+  }
 }
 
 function findOccurrenceIdx(r: RecurrenceRule, anchorIdx: number, start: number): number | null {

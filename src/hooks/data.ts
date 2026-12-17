@@ -145,7 +145,8 @@ export function useTaskMutations() {
     }),
     /** Moves a task to another day, keeping its time. */
     moveToDate: useMutation({
-      mutationFn: ({ id, date }: { id: string; date: string }) => tasks.setDueDate(id, date),
+      mutationFn: ({ id, from, date }: { id: string; from: string; date: string }) =>
+        tasks.moveOccurrence(id, from, date),
       onSuccess: done,
     }),
     bulkSetStatus: useMutation({

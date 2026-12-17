@@ -182,6 +182,7 @@ const taskSchema = z.object({
       weekdays: z.array(z.number().int().min(0).max(6)),
       endDate: day.nullable(),
       anchorDate: day,
+      excludedDates: z.array(day).optional(),
     })
     .nullable(),
   reminder: z

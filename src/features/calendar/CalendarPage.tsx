@@ -120,7 +120,7 @@ interface ItemContext {
 /** Dragging a task onto another day moves it there and keeps its time. */
 interface DayDrag {
   /** The task being dragged. */
-  taskId: string | null;
+  occurrence: Task | null;
   /** The day under the pointer while dragging. */
   overDay: string | null;
   start: (task: Task) => void;
@@ -288,7 +288,7 @@ export function CalendarPage() {
   const detailText = useMessages(taskMessages).detail;
   const [pendingDelete, setPendingDelete] = useState<Task | null>(null);
   const dragging = useRef<Task | null>(null);
-  const [dragId, setDragId] = useState<string | null>(null);
+  const [dragged, setDragged] = useState<Task | null>(null);
   const [overDay, setOverDay] = useState<string | null>(null);
 
   const ctx: ItemContext = {
@@ -313,15 +313,15 @@ export function CalendarPage() {
       onDelete: setPendingDelete,
     },
     drag: {
-      taskId: dragId,
+      occurrence: dragged,
       overDay,
       start: (task) => {
         dragging.current = task;
-        setDragId(task.id);
+        setDragged(task);
       },
       end: () => {
         dragging.current = null;
-        setDragId(null);
+        setDragged(null);
         setOverDay(null);
       },
       target: (day) => ({
@@ -341,9 +341,11 @@ export function CalendarPage() {
           if (!task) return;
           e.preventDefault();
           dragging.current = null;
-          setDragId(null);
+          setDragged(null);
           setOverDay(null);
-          if (task.dueDate !== day) mutations.moveToDate.mutate({ id: task.id, date: day });
+          if (task.dueDate && task.dueDate !== day) {
+            mutations.moveToDate.mutate({ id: task.id, from: task.dueDate, date: day });
+          }
         },
       }),
     },
@@ -837,7 +839,7 @@ function CalendarItem({
     large ? "h-9 gap-1.5 px-2 text-sm" : "h-[22px] gap-1 px-1.5 text-xs",
     selected && "ring-2 ring-primary ring-offset-1 ring-offset-surface",
     done && "opacity-60",
-    ctx.drag.taskId === task.id && "opacity-40",
+    ctx.drag.occurrence?.id === task.id && ctx.drag.occurrence.dueDate === task.dueDate && "opacity-40",
     task.historical ? "cursor-default" : "cursor-grab active:cursor-grabbing",
   );
   const category =
@@ -853,7 +855,7 @@ function CalendarItem({
         <button
           type="button"
           disabled={task.historical}
-          draggable={!task.repeatInstance && !task.historical}
+          draggable={!task.historical}
           onDragStart={(e) => {
             e.dataTransfer.effectAllowed = "move";
             e.dataTransfer.setData(DRAG_TYPE, task.id);
@@ -893,7 +895,7 @@ function CalendarItem({
       <button
         type="button"
         disabled={task.historical}
-        draggable={!task.repeatInstance && !task.historical}
+        draggable={!task.historical}
         onDragStart={(e) => {
           e.dataTransfer.effectAllowed = "move";
           e.dataTransfer.setData(DRAG_TYPE, task.id);

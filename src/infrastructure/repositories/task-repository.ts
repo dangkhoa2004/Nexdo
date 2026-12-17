@@ -1,4 +1,4 @@
-import { advanceAfterCompletion, normalizeRule } from "@/domain/recurrence";
+import { advanceAfterCompletion, nextOccurrence, normalizeRule, occurrencesInRange } from "@/domain/recurrence";
 import {
   addDays,
   diffInCalendarDays,
@@ -126,8 +126,15 @@ export class TaskRepository {
       if (v.status !== task.status) assertTransition(task.status, v.status);
       requireProject(doc, v.projectId);
       const stamp = this.iso();
-      // Saving a recurrence rule re-anchors its schedule to the due date being saved.
-      task.recurrence = v.recurrence && v.dueDate ? toStoredRule(v.recurrence, v.dueDate) : null;
+      // Editing a title or time must not restore detached dates or shift the series.
+      const old = task.recurrence;
+      const rule = v.recurrence && v.dueDate ? toStoredRule(v.recurrence, v.dueDate) : null;
+      if (old && rule && task.dueDate === v.dueDate && old.frequency === rule.frequency &&
+          old.interval === rule.interval && old.weekdays.join() === rule.weekdays.join()) {
+        rule.anchorDate = old.anchorDate;
+        if (old.excludedDates) rule.excludedDates = old.excludedDates;
+      }
+      task.recurrence = rule;
       task.title = v.title;
       task.description = v.description;
       this.logStatusChange(doc, task, task.status, v.status, stamp);
@@ -286,6 +293,70 @@ export class TaskRepository {
         if (task) task.sortOrder = index;
       });
     });
+  }
+
+  /** Move one calendar entry without changing the cadence or completing any occurrence. */
+  async moveOccurrence(id: string, from: string, date: string): Promise<Task> {
+    const current = await this.get(id);
+    if (!current.recurrence || !isOpenStatus(current.status)) {
+      return this.setDueDate(id, date);
+    }
+    const stored = await this.store.mutate((doc) => {
+      const series = requireTask(doc, id);
+      const rule = series.recurrence;
+      const due = series.dueDate;
+      if (!rule || !due || !isOpenStatus(series.status) || from === date ||
+          !occurrencesInRange(rule, rule.anchorDate, due, from, from).length) {
+        return series;
+      }
+      // Advance from the original date, never from today or the drop target.
+      const next = nextOccurrence(rule, rule.anchorDate, due);
+      const offset = series.reminder?.offsetMinutes ?? null;
+      const startDate = series.startDate
+        ? addDays(series.startDate, diffInCalendarDays(due, date))
+        : null;
+      const input = validateTaskInput({
+        ...toInput(toTask(series)),
+        dueDate: date,
+        startDate,
+        recurrence: null,
+        status: from === due ? series.status : "todo",
+      });
+      if (!next) {
+        // Last remaining occurrence: keep the original ID and all its attachments.
+        series.recurrence = null;
+        series.dueDate = date;
+        series.startDate = startDate;
+        series.reminder = offset === null ? null : reminderFor(date, series.dueTime, offset, null);
+        series.updatedAt = this.iso();
+        return series;
+      }
+
+      const moved = this.buildTask(doc, input);
+      // Files stay owned by the series. Child records need independent IDs.
+      moved.subtasks = series.subtasks.map((sub) => ({
+        ...sub, id: this.newId(), completed: from === due && sub.completed,
+      }));
+      moved.details = series.details.map((detail) => ({
+        ...detail, id: this.newId(), status: from === due ? detail.status : "todo",
+      }));
+      if (from === due) {
+        series.dueDate = next;
+        if (series.startDate) {
+          series.startDate = addDays(series.startDate, diffInCalendarDays(due, next));
+        }
+        series.status = "todo";
+        for (const sub of series.subtasks) sub.completed = false;
+        for (const detail of series.details) detail.status = "todo";
+        series.reminder = offset === null ? null : reminderFor(next, series.dueTime, offset, null);
+      } else {
+        rule.excludedDates = [...(rule.excludedDates ?? []), from];
+      }
+      series.updatedAt = moved.createdAt;
+      doc.tasks.push(moved);
+      return moved;
+    });
+    return toTask(stored);
   }
 
   async setDueDate(id: string, dueDate: string | null): Promise<Task> {
@@ -817,6 +888,7 @@ function ruleOf(r: StoredRecurrence) {
     frequency: r.frequency,
     interval: r.interval,
     weekdays: r.weekdays,
+    ...(r.excludedDates ? { excludedDates: [...r.excludedDates] } : {}),
     endDate: r.endDate,
   });
 }
