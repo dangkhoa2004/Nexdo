@@ -27,6 +27,8 @@ export const taskMessages = defineMessages({
       recurring: "Recurring",
       reminderSet: "Reminder set",
       subtasks: (done: number, total: number) => `${String(done)}/${String(total)} subtasks`,
+      showSubtasks: (title: string) => `Show subtasks of ${title}`,
+      hideSubtasks: (title: string) => `Hide subtasks of ${title}`,
     },
     detail: {
       loading: "Loading task…",
@@ -82,6 +84,8 @@ export const taskMessages = defineMessages({
       recurring: "Lặp lại",
       reminderSet: "Đã đặt nhắc nhở",
       subtasks: (done: number, total: number) => `${String(done)}/${String(total)} công việc con`,
+      showSubtasks: (title: string) => `Xem công việc con của ${title}`,
+      hideSubtasks: (title: string) => `Ẩn công việc con của ${title}`,
     },
     detail: {
       loading: "Đang tải công việc…",
@@ -137,6 +141,8 @@ export const taskMessages = defineMessages({
       recurring: "重复",
       reminderSet: "已设置提醒",
       subtasks: (done: number, total: number) => `子任务 ${String(done)}/${String(total)}`,
+      showSubtasks: (title: string) => `显示「${title}」的子任务`,
+      hideSubtasks: (title: string) => `隐藏「${title}」的子任务`,
     },
     detail: {
       loading: "正在加载任务…",
