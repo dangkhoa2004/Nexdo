@@ -1,5 +1,6 @@
 import { Link, useLocation, type Location } from "react-router";
 import {
+  X,
   BarChart3,
   CalendarDays,
   CheckCircle2,
@@ -34,6 +35,7 @@ const messages = defineMessages({
     nav: "Main navigation",
     expand: "Expand sidebar",
     collapse: "Collapse sidebar",
+    close: "Close menu",
     myTasks: "My Tasks",
     projectsHeading: "Projects",
     items: {
@@ -59,6 +61,7 @@ const messages = defineMessages({
     nav: "Điều hướng chính",
     expand: "Mở rộng thanh bên",
     collapse: "Thu gọn thanh bên",
+    close: "Đóng menu",
     myTasks: "Công việc của tôi",
     projectsHeading: "Dự án",
     items: {
@@ -84,6 +87,7 @@ const messages = defineMessages({
     nav: "主导航",
     expand: "展开侧边栏",
     collapse: "收起侧边栏",
+    close: "关闭菜单",
     myTasks: "我的任务",
     projectsHeading: "项目",
     items: {
@@ -183,8 +187,17 @@ const TAIL: NavItem[] = [
   { to: "/trash", label: "trash", icon: Trash2 },
 ];
 
-export function Sidebar({ onCommands }: { onCommands?: () => void }) {
-  const collapsed = useUiStore((s) => s.sidebarCollapsed);
+export function Sidebar({
+  onCommands,
+  onClose,
+}: {
+  onCommands?: () => void;
+  /** Set when the sidebar is the phone drawer: it is always expanded and has a close button. */
+  onClose?: () => void;
+}) {
+  const drawer = onClose !== undefined;
+  const storedCollapsed = useUiStore((s) => s.sidebarCollapsed);
+  const collapsed = drawer ? false : storedCollapsed;
   const { data: settings } = useSettings();
   const christmas = settings?.christmasDecor ?? DEFAULT_SETTINGS.christmasDecor;
   const toggle = useUiStore((s) => s.toggleSidebar);
@@ -203,7 +216,7 @@ export function Sidebar({ onCommands }: { onCommands?: () => void }) {
       className={cn(
         "glass scrollbar-none flex h-full shrink-0 flex-col gap-0.5 overflow-y-auto rounded-(--radius-card) py-3",
         "transition-[width,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-        collapsed ? "w-16 px-2" : "w-64 px-3",
+        drawer ? "w-72 max-w-[85vw] px-3" : collapsed ? "w-16 px-2" : "w-64 px-3",
       )}
     >
       <div
@@ -215,13 +228,19 @@ export function Sidebar({ onCommands }: { onCommands?: () => void }) {
         {!collapsed ? (
           <span className="animate-enter text-sm font-semibold text-text-primary">Nexdo</span>
         ) : null}
-        <IconButton
-          label={collapsed ? t.expand : t.collapse}
-          onClick={toggle}
-          aria-expanded={!collapsed}
-        >
-          {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
-        </IconButton>
+        {drawer ? (
+          <IconButton label={t.close} onClick={onClose}>
+            <X size={18} />
+          </IconButton>
+        ) : (
+          <IconButton
+            label={collapsed ? t.expand : t.collapse}
+            onClick={toggle}
+            aria-expanded={!collapsed}
+          >
+            {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+          </IconButton>
+        )}
       </div>
 
       {onCommands && (
@@ -239,7 +258,7 @@ export function Sidebar({ onCommands }: { onCommands?: () => void }) {
           {!collapsed && (
             <>
               <span className="flex-1 text-left">{planning.palette}</span>
-              <kbd className="text-xs text-text-muted">Ctrl K</kbd>
+              <kbd className="hidden text-xs text-text-muted md:inline">Ctrl K</kbd>
             </>
           )}
         </button>

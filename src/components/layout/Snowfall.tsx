@@ -86,10 +86,13 @@ export const Snowfall = memo(function Snowfall({ enabled }: { enabled: boolean }
         const x = flake.x + Math.sin(flake.phase) * flake.drift;
         ctx.drawImage(flake.sprite, x - 16, flake.y - 16);
       }
-      wake = window.setTimeout(() => {
-        wake = undefined;
-        frame = requestAnimationFrame(draw);
-      }, Math.max(0, next - performance.now() - 5));
+      wake = window.setTimeout(
+        () => {
+          wake = undefined;
+          frame = requestAnimationFrame(draw);
+        },
+        Math.max(0, next - performance.now() - 5),
+      );
     };
 
     const sync = () => {
@@ -129,14 +132,17 @@ export const Snowfall = memo(function Snowfall({ enabled }: { enabled: boolean }
     };
 
     const device = navigator as Navigator & { getBattery?: () => Promise<BatteryStatus> };
-    device.getBattery?.().then((status) => {
-      if (disposed) return;
-      battery = status;
-      battery.addEventListener("chargingchange", sync);
-      sync();
-    }).catch(() => {
-      // Keep the standard limits when battery information is unavailable.
-    });
+    device
+      .getBattery?.()
+      .then((status) => {
+        if (disposed) return;
+        battery = status;
+        battery.addEventListener("chargingchange", sync);
+        sync();
+      })
+      .catch(() => {
+        // Keep the standard limits when battery information is unavailable.
+      });
 
     const onInput = () => {
       if (motion.matches || document.hidden || !document.hasFocus()) return;
@@ -163,6 +169,10 @@ export const Snowfall = memo(function Snowfall({ enabled }: { enabled: boolean }
 
   if (!enabled) return null;
   return (
-    <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-40 h-full w-full" />
+    <canvas
+      ref={ref}
+      aria-hidden
+      className="pointer-events-none fixed inset-0 z-40 h-full w-full"
+    />
   );
 });

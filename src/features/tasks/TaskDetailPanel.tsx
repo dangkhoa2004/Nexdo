@@ -241,11 +241,7 @@ function SubtaskRow({
   const t = useMessages(taskMessages).detail;
   return (
     <li className="group flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-surface-elevated">
-      <CompletionCheckbox
-        title={subtask.title}
-        checked={subtask.completed}
-        onChange={onToggle}
-      />
+      <CompletionCheckbox title={subtask.title} checked={subtask.completed} onChange={onToggle} />
       {draft === null ? (
         <button
           type="button"

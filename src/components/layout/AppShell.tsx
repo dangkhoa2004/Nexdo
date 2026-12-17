@@ -10,6 +10,9 @@ import { useProfile } from "@/hooks/use-profile";
 import { CommandPalette } from "@/features/planning/CommandPalette";
 import { Snowfall } from "./Snowfall";
 import { ChristmasDecor } from "./ChristmasDecor";
+import { Menu } from "lucide-react";
+import { IconButton } from "@/components/ui/primitives";
+import { isTouchOS, useIsPhone } from "@/hooks/use-phone";
 
 let startPageApplied = false;
 
@@ -21,6 +24,14 @@ export function AppShell() {
   const location = useLocation();
   const { data: settings } = useSettings();
   const { data: profile } = useProfile();
+  const phone = useIsPhone();
+  const [menuOpen, setMenuOpen] = useState(false);
+  // The drawer closes when a page is chosen.
+  const [menuPath, setMenuPath] = useState(location.pathname);
+  if (menuPath !== location.pathname) {
+    setMenuPath(location.pathname);
+    setMenuOpen(false);
+  }
 
   // Honour "default startup page" once per launch, and only when the app opens at "/".
   useEffect(() => {
@@ -60,14 +71,50 @@ export function AppShell() {
 
   return (
     <div className="relative flex h-full flex-col">
-      {(settings?.christmasDecor ?? DEFAULT_SETTINGS.christmasDecor) && <ChristmasDecor />}
+      {/* On a phone the artwork would sit on top of the content, so it is desktop only. */}
+      {!phone && (settings?.christmasDecor ?? DEFAULT_SETTINGS.christmasDecor) && (
+        <ChristmasDecor />
+      )}
       <CommandPalette open={commandsOpen} setOpen={setCommandsOpen} />
-      <Snowfall enabled={settings?.snowfall ?? DEFAULT_SETTINGS.snowfall} />
+      {/* Phones: snowfall redraws every frame, which drains battery. Skip it there. */}
+      <Snowfall enabled={!isTouchOS && (settings?.snowfall ?? DEFAULT_SETTINGS.snowfall)} />
       <div className="relative z-10 flex h-full min-h-0 flex-col">
-        <TitleBar title={windowTitle(profile ?? null)} />
+        {/* Android and iOS draw their own status bar; there is no window to control. */}
+        {!isTouchOS && <TitleBar title={windowTitle(profile ?? null)} />}
+        {phone && (
+          <header className="safe-top flex shrink-0 items-center gap-2 px-3 pt-2">
+            <IconButton label="Menu" onClick={() => setMenuOpen(true)} aria-expanded={menuOpen}>
+              <Menu size={20} />
+            </IconButton>
+            <span className="text-sm font-semibold text-text-primary">Nexdo</span>
+          </header>
+        )}
+        {phone && menuOpen && (
+          <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true">
+            <button
+              type="button"
+              aria-label="Close"
+              className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+              onClick={() => setMenuOpen(false)}
+            />
+            <div className="safe-top safe-bottom relative h-full animate-drawer p-2">
+              <Sidebar
+                onCommands={() => {
+                  setMenuOpen(false);
+                  setCommandsOpen(true);
+                }}
+                onClose={() => setMenuOpen(false)}
+              />
+            </div>
+          </div>
+        )}
         {/* The sidebar floats as a glass panel; pages sit directly on the backdrop. */}
-        <div className="flex min-h-0 flex-1 gap-1 p-2">
-          <Sidebar onCommands={() => setCommandsOpen(true)} />
+        <div
+          className={
+            phone ? "safe-bottom flex min-h-0 flex-1 p-2" : "flex min-h-0 flex-1 gap-1 p-2"
+          }
+        >
+          {!phone && <Sidebar onCommands={() => setCommandsOpen(true)} />}
           <main id="main" className="min-w-0 flex-1" tabIndex={-1}>
             {/* Keyed by path so each page change replays the enter animation; query-string
               changes (calendar view, open task) stay on the same page and do not. */}

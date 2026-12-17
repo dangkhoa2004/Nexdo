@@ -126,8 +126,8 @@ export function ProfileForm({
         <div
           className={
             language === "zh"
-              ? "grid grid-cols-[1.2fr_1.6fr_1fr] gap-2"
-              : "grid grid-cols-[1fr_1.6fr_1.2fr] gap-2"
+              ? "grid grid-cols-[1.2fr_1.6fr_1fr] gap-2 *:min-w-0"
+              : "grid grid-cols-[1fr_1.6fr_1.2fr] gap-2 *:min-w-0"
           }
         >
           {(language === "zh"

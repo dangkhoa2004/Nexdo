@@ -60,7 +60,9 @@ export const TaskRow = memo(function TaskRow({
     >
       {/* The square box selects the row for bulk actions. It stays out of sight until the row is
           hovered or a selection exists, so it is not mistaken for the "done" circle next to it. */}
-      {task.historical ? <span className="w-[18px]" /> : onToggleBulk ? (
+      {task.historical ? (
+        <span className="w-[18px]" />
+      ) : onToggleBulk ? (
         <span
           className={cn(
             "flex transition-opacity duration-150",

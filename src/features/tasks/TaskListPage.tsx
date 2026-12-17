@@ -244,11 +244,14 @@ export function TaskListPage({
         }
       : t.views[view.kind];
 
-  const openTask = useCallback((id: string) => {
-    const next = new URLSearchParams(params);
-    next.set("task", id);
-    setParams(next, { replace: false });
-  }, [params, setParams]);
+  const openTask = useCallback(
+    (id: string) => {
+      const next = new URLSearchParams(params);
+      next.set("task", id);
+      setParams(next, { replace: false });
+    },
+    [params, setParams],
+  );
   const closeTask = () => {
     const next = new URLSearchParams(params);
     next.delete("task");
@@ -256,12 +259,15 @@ export function TaskListPage({
   };
 
   const changeStatus = mutations.setStatus.mutate;
-  const toggleComplete = useCallback((task: Task) => {
-    changeStatus({
-      id: task.id,
-      status: task.status === "completed" ? "todo" : "completed",
-    });
-  }, [changeStatus]);
+  const toggleComplete = useCallback(
+    (task: Task) => {
+      changeStatus({
+        id: task.id,
+        status: task.status === "completed" ? "todo" : "completed",
+      });
+    },
+    [changeStatus],
+  );
 
   const onQuickAdd = async () => {
     const title = quickTitle.trim();
@@ -305,7 +311,7 @@ export function TaskListPage({
   const allVisibleSelected = selectable.length > 0 && selectable.every((t) => selection.has(t.id));
 
   const groups = useMemo(
-    () => view.kind === "upcoming" ? groupByDueDate(tasks) : null,
+    () => (view.kind === "upcoming" ? groupByDueDate(tasks) : null),
     [view.kind, tasks],
   );
 

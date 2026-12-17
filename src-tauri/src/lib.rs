@@ -2,13 +2,17 @@ mod attachments;
 mod notify;
 mod shell;
 mod store;
+#[cfg(desktop)]
 mod window;
 
 use serde::Serialize;
 use store::DataFiles;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
+use tauri::{AppHandle, Manager, State};
+#[cfg(desktop)]
+use tauri::{Emitter, WindowEvent};
+#[cfg(desktop)]
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 /// Global Quick Add shortcut. If another application already owns it, registration fails and the
@@ -68,13 +72,22 @@ fn data_location(state: State<'_, AppState>) -> String {
 
 #[tauri::command]
 fn minimize_main(window: tauri::WebviewWindow, state: State<'_, AppState>) -> Result<(), String> {
-    // Hide directly so the state plugin keeps the last normal bounds.
-    if state.minimize_to_tray.load(Ordering::Relaxed) {
-        window.hide()
-    } else {
-        window.minimize()
+    #[cfg(desktop)]
+    {
+        // Hide directly so the state plugin keeps the last normal bounds.
+        if state.minimize_to_tray.load(Ordering::Relaxed) {
+            window.hide()
+        } else {
+            window.minimize()
+        }
+        .map_err(|err| err.to_string())
     }
-    .map_err(|err| err.to_string())
+    // A phone app has no window to minimize.
+    #[cfg(mobile)]
+    {
+        let _ = (window, state);
+        Ok(())
+    }
 }
 
 #[tauri::command]
@@ -98,9 +111,13 @@ fn shortcut_status(state: State<'_, AppState>) -> ShortcutStatus {
 
 #[tauri::command]
 fn show_main_window(app: AppHandle) {
+    #[cfg(desktop)]
     window::show_main(&app);
+    #[cfg(mobile)]
+    let _ = app;
 }
 
+#[cfg(desktop)]
 fn register_quick_add(app: &AppHandle) {
     let status = match app.global_shortcut().register(QUICK_ADD_ACCELERATOR) {
         Ok(()) => ShortcutStatus {
@@ -123,8 +140,62 @@ fn register_quick_add(app: &AppHandle) {
     }
 }
 
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default().plugin(tauri_plugin_notification::init());
+    #[cfg(desktop)]
+    let builder = desktop_plugins(builder);
+    builder
+        .setup(|app| {
+            let data_dir = app.path().app_data_dir()?;
+            std::fs::create_dir_all(&data_dir)?;
+            app.manage(AppState {
+                data: DataFiles::new(data_dir),
+                close_to_tray: AtomicBool::new(true),
+                minimize_to_tray: AtomicBool::new(false),
+                shortcut: Mutex::new(ShortcutStatus {
+                    accelerator: QUICK_ADD_ACCELERATOR.to_string(),
+                    registered: false,
+                    message: Some("Not registered yet.".to_string()),
+                }),
+            });
+            #[cfg(desktop)]
+            {
+                window::restore_main(app.handle())?;
+                window::install_tray(app.handle())?;
+                register_quick_add(app.handle());
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            data_read,
+            attachments::attachment_write,
+            attachments::attachment_read,
+            attachments::attachment_open,
+            attachments::attachment_delete,
+            attachments::attachment_prune,
+            data_write,
+            data_quarantine,
+            data_backup,
+            data_location,
+            reveal_data_file,
+            shell::open_link,
+            shell::reveal_link,
+            attachments::attachment_reveal,
+            minimize_main,
+            set_window_behavior,
+            shortcut_status,
+            show_main_window,
+            notify::show_notification,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running Nexdo");
+}
+
+/// Tray, autostart, global shortcut, single instance and window state: Windows only.
+#[cfg(desktop)]
+fn desktop_plugins(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    builder
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             window::show_main(app);
         }))
@@ -133,7 +204,6 @@ pub fn run() {
                 .skip_initial_state("main")
                 .build(),
         )
-        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--minimized"]),
@@ -148,24 +218,6 @@ pub fn run() {
                 })
                 .build(),
         )
-        .setup(|app| {
-            let data_dir = app.path().app_data_dir()?;
-            std::fs::create_dir_all(&data_dir)?;
-            app.manage(AppState {
-                data: DataFiles::new(data_dir),
-                close_to_tray: AtomicBool::new(true),
-                minimize_to_tray: AtomicBool::new(false),
-                shortcut: Mutex::new(ShortcutStatus {
-                    accelerator: QUICK_ADD_ACCELERATOR.to_string(),
-                    registered: false,
-                    message: Some("Not registered yet.".to_string()),
-                }),
-            });
-            window::restore_main(app.handle())?;
-            window::install_tray(app.handle())?;
-            register_quick_add(app.handle());
-            Ok(())
-        })
         .on_window_event(|window, event| {
             if window.label() != "main" {
                 return;
@@ -194,27 +246,4 @@ pub fn run() {
                 _ => {}
             }
         })
-        .invoke_handler(tauri::generate_handler![
-            data_read,
-            attachments::attachment_write,
-            attachments::attachment_read,
-            attachments::attachment_open,
-            attachments::attachment_delete,
-            attachments::attachment_prune,
-            data_write,
-            data_quarantine,
-            data_backup,
-            data_location,
-            reveal_data_file,
-            shell::open_link,
-            shell::reveal_link,
-            attachments::attachment_reveal,
-            minimize_main,
-            set_window_behavior,
-            shortcut_status,
-            show_main_window,
-            notify::show_notification,
-        ])
-        .run(tauri::generate_context!())
-        .expect("error while running Nexdo");
 }

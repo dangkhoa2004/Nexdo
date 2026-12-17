@@ -126,8 +126,10 @@ function isBirthday(day: string, birthDate?: string) {
   if (!birthDate || day < birthDate) return false;
   const anniversary = day.slice(0, 4) + birthDate.slice(4);
   // Observe February 29 on February 28 in non-leap years.
-  return day === anniversary ||
-    (birthDate.endsWith("-02-29") && day.endsWith("-02-28") && !isDateOnly(anniversary));
+  return (
+    day === anniversary ||
+    (birthDate.endsWith("-02-29") && day.endsWith("-02-28") && !isDateOnly(anniversary))
+  );
 }
 
 function BirthdayBadge({ label }: { label: string }) {
@@ -877,7 +879,9 @@ function CalendarItem({
     large ? "h-9 gap-1.5 px-2 text-sm" : "h-[22px] gap-1 px-1.5 text-xs",
     selected && "ring-2 ring-primary ring-offset-1 ring-offset-surface",
     done && "opacity-60",
-    ctx.drag.occurrence?.id === task.id && ctx.drag.occurrence.dueDate === task.dueDate && "opacity-40",
+    ctx.drag.occurrence?.id === task.id &&
+      ctx.drag.occurrence.dueDate === task.dueDate &&
+      "opacity-40",
     task.historical ? "cursor-default" : "cursor-grab active:cursor-grabbing",
   );
   const category =

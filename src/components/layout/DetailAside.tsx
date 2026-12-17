@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { useIsPhone } from "@/hooks/use-phone";
 
 /**
  * The details panel on the right of a page. It opens by growing from the edge while its glass card
@@ -19,6 +20,7 @@ export function DetailAside({
   // Keeps showing the last item while the panel animates closed.
   const [shownId, setShownId] = useState(openId);
   const [closing, setClosing] = useState(false);
+  const phone = useIsPhone();
   if (openId !== null && (openId !== shownId || closing)) {
     setShownId(openId);
     setClosing(false);
@@ -26,6 +28,28 @@ export function DetailAside({
     setClosing(true);
   }
   if (shownId === null) return null;
+
+  // A phone has no room beside the page: the details cover the screen instead.
+  if (phone) {
+    if (closing) {
+      setShownId(null);
+      setClosing(false);
+      return null;
+    }
+    return (
+      <aside
+        aria-label={label}
+        className="safe-top safe-bottom fixed inset-0 z-40 bg-black/40 p-2 backdrop-blur-sm"
+      >
+        <div
+          key={shownId}
+          className="glass-strong animate-enter h-full overflow-clip rounded-(--radius-card)"
+        >
+          {children(shownId)}
+        </div>
+      </aside>
+    );
+  }
 
   return (
     <aside

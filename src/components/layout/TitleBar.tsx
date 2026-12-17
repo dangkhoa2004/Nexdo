@@ -49,7 +49,9 @@ export function TitleBar({ title = APP_NAME }: { title?: string }) {
       setMaximized(await win.isMaximized());
       if (lifecycle.disposed) for (const stop of stops) stop();
       else lifecycle.stops = stops;
-    })();
+    })().catch(() => {
+      // Mobile (Android) has no resizable window: these window APIs reject there. Ignore.
+    });
     // Backup for a missed window event: the page itself getting focus means the window has it.
     const onPageFocus = () => {
       setFocused(true);

@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { TitleBar } from "@/components/layout/TitleBar";
+import { isTouchOS } from "@/hooks/use-phone";
 import { windowTitle } from "@/domain/profile";
 import { useProfile } from "@/hooks/use-profile";
 import { setWindowTitle } from "@/infrastructure/tauri/platform";
@@ -56,11 +57,11 @@ function Welcome() {
   const saveSettings = useSaveSettings();
   return (
     <div className="flex h-screen flex-col text-text-primary">
-      <TitleBar />
-      <main className="flex flex-1 items-center justify-center overflow-auto p-8">
+      {!isTouchOS && <TitleBar />}
+      <main className="safe-top safe-bottom flex flex-1 items-center justify-center overflow-auto p-4 sm:p-8">
         <section
           aria-labelledby="welcome-title"
-          className="animate-enter glass-strong flex w-full max-w-md flex-col gap-7 rounded-(--radius-card) p-8"
+          className="animate-enter glass-strong flex w-full max-w-md flex-col gap-7 rounded-(--radius-card) p-5 sm:p-8"
         >
           <div className="-mb-4 flex justify-end">
             <div className="w-40">

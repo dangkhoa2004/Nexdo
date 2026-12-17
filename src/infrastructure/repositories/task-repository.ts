@@ -1,4 +1,9 @@
-import { advanceAfterCompletion, nextOccurrence, normalizeRule, occurrencesInRange } from "@/domain/recurrence";
+import {
+  advanceAfterCompletion,
+  nextOccurrence,
+  normalizeRule,
+  occurrencesInRange,
+} from "@/domain/recurrence";
 import {
   addDays,
   diffInCalendarDays,
@@ -139,8 +144,14 @@ export class TaskRepository {
       // Editing a title or time must not restore detached dates or shift the series.
       const old = task.recurrence;
       const rule = v.recurrence && v.dueDate ? toStoredRule(v.recurrence, v.dueDate) : null;
-      if (old && rule && task.dueDate === v.dueDate && old.frequency === rule.frequency &&
-          old.interval === rule.interval && old.weekdays.join() === rule.weekdays.join()) {
+      if (
+        old &&
+        rule &&
+        task.dueDate === v.dueDate &&
+        old.frequency === rule.frequency &&
+        old.interval === rule.interval &&
+        old.weekdays.join() === rule.weekdays.join()
+      ) {
         rule.anchorDate = old.anchorDate;
         if (old.excludedDates) rule.excludedDates = old.excludedDates;
       }
@@ -315,8 +326,13 @@ export class TaskRepository {
       const series = requireTask(doc, id);
       const rule = series.recurrence;
       const due = series.dueDate;
-      if (!rule || !due || !isOpenStatus(series.status) || from === date ||
-          !occurrencesInRange(rule, rule.anchorDate, due, from, from).length) {
+      if (
+        !rule ||
+        !due ||
+        !isOpenStatus(series.status) ||
+        from === date ||
+        !occurrencesInRange(rule, rule.anchorDate, due, from, from).length
+      ) {
         return series;
       }
       // Advance from the original date, never from today or the drop target.
@@ -345,10 +361,14 @@ export class TaskRepository {
       const moved = this.buildTask(doc, input);
       // Files stay owned by the series. Child records need independent IDs.
       moved.subtasks = series.subtasks.map((sub) => ({
-        ...sub, id: this.newId(), completed: from === due && sub.completed,
+        ...sub,
+        id: this.newId(),
+        completed: from === due && sub.completed,
       }));
       moved.details = series.details.map((detail) => ({
-        ...detail, id: this.newId(), status: from === due ? detail.status : "todo",
+        ...detail,
+        id: this.newId(),
+        status: from === due ? detail.status : "todo",
       }));
       if (from === due) {
         series.dueDate = next;

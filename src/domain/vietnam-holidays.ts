@@ -73,19 +73,33 @@ export function vietnamHoliday(date: string): VietnamHoliday | null {
   if (fixedItem) return fixedHoliday(date, ...fixedItem);
   const additionalNationalDay = NATIONAL_DAY_ADDITIONAL[date];
   if (additionalNationalDay) {
-    return fixedHoliday(date, additionalNationalDay, "National Day (additional day off)", "国庆节（补休）");
+    return fixedHoliday(
+      date,
+      additionalNationalDay,
+      "National Day (additional day off)",
+      "国庆节（补休）",
+    );
   }
   if (lunarNewYearEve(year) === date) {
     return fixedHoliday(date, "Đêm giao thừa âm lịch", "Lunar New Year's Eve", "农历除夕");
   }
   const tetFirstDay = TET_NEW_YEAR[year];
-  const isTetBreak = tetFirstDay && Array.from({ length: TET_BREAK_DAYS }, (_, index) => offsetDate(tetFirstDay, index)).includes(date);
+  const isTetBreak =
+    tetFirstDay &&
+    Array.from({ length: TET_BREAK_DAYS }, (_, index) => offsetDate(tetFirstDay, index)).includes(
+      date,
+    );
   const lunar = isTetBreak
     ? fixedHoliday(date, "Tết Nguyên Đán", "Tết (Lunar New Year)", "越南农历新年")
     : HUNG_KINGS[year] === date
       ? fixedHoliday(date, "Giỗ Tổ Hùng Vương", "Hùng Kings' Commemoration Day", "雄王祭祖日")
       : date.endsWith("-07-27")
-        ? fixedHoliday(date, "Ngày Thương binh - Liệt sĩ", "War Invalids and Martyrs' Day", "伤残军人和烈士日")
+        ? fixedHoliday(
+            date,
+            "Ngày Thương binh - Liệt sĩ",
+            "War Invalids and Martyrs' Day",
+            "伤残军人和烈士日",
+          )
         : null;
   if (lunar) return lunar;
   return null;
