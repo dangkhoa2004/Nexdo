@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type WheelEvent } from "react";
 import { useSearchParams } from "react-router";
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, Plus } from "lucide-react";
+import { Cake, CalendarDays, ChevronLeft, ChevronRight, Clock, Plus } from "lucide-react";
+import { useProfile } from "@/hooks/use-profile";
 import {
   Button,
   ConfirmDialog,
@@ -41,6 +42,7 @@ const messages = defineMessages({
     previous: { day: "Previous day", week: "Previous week", month: "Previous month" },
     next: { day: "Next day", week: "Next week", month: "Next month" },
     loading: "Loading calendar",
+    birthday: "Your birthday",
     month: "Month",
     week: "Week",
     more: (n: number) => `${String(n)} more`,
@@ -64,6 +66,7 @@ const messages = defineMessages({
     previous: { day: "Ngày trước", week: "Tuần trước", month: "Tháng trước" },
     next: { day: "Ngày sau", week: "Tuần sau", month: "Tháng sau" },
     loading: "Đang tải lịch",
+    birthday: "Sinh nhật của bạn",
     month: "Tháng",
     week: "Tuần",
     more: (n: number) => `${String(n)} mục khác`,
@@ -87,6 +90,7 @@ const messages = defineMessages({
     previous: { day: "前一天", week: "上一周", month: "上个月" },
     next: { day: "后一天", week: "下一周", month: "下个月" },
     loading: "正在加载日历",
+    birthday: "你的生日",
     month: "月",
     week: "周",
     more: (n: number) => `还有 ${String(n)} 项`,
@@ -108,6 +112,7 @@ const messages = defineMessages({
 type CalendarText = (typeof messages)["en"];
 
 interface ItemContext {
+  birthDate?: string;
   now: Date;
   today: string;
   projects: Map<string, Project>;
@@ -115,6 +120,26 @@ interface ItemContext {
   onTask: (id: string) => void;
   actions: CalendarTaskActions;
   drag: DayDrag;
+}
+
+function isBirthday(day: string, birthDate?: string) {
+  if (!birthDate || day < birthDate) return false;
+  const anniversary = day.slice(0, 4) + birthDate.slice(4);
+  // Observe February 29 on February 28 in non-leap years.
+  return day === anniversary ||
+    (birthDate.endsWith("-02-29") && day.endsWith("-02-28") && !isDateOnly(anniversary));
+}
+
+function BirthdayBadge({ label }: { label: string }) {
+  return (
+    <span
+      title={label}
+      className="inline-flex h-[22px] max-w-full shrink-0 items-center gap-1 rounded-md bg-pink-500/15 px-2 text-xs font-medium text-text-primary"
+    >
+      <Cake size={15} className="shrink-0 text-pink-500" aria-hidden="true" />
+      <span className="truncate">{label}</span>
+    </span>
+  );
 }
 
 /** Dragging a task onto another day moves it there and keeps its time. */
@@ -143,6 +168,7 @@ export function CalendarPage() {
   const today = localToday();
   const t = useMessages(messages);
   const { data: settings } = useSettings();
+  const { data: profile } = useProfile();
   const { data: projectList = [] } = useProjects(true);
   const [params, setParams] = useSearchParams();
   const mode: CalendarMode = MODES.includes(params.get("view") as CalendarMode)
@@ -292,6 +318,7 @@ export function CalendarPage() {
   const [overDay, setOverDay] = useState<string | null>(null);
 
   const ctx: ItemContext = {
+    birthDate: profile?.birthDate,
     now: new Date(),
     today,
     projects,
@@ -555,10 +582,13 @@ function MonthGrid({
         const items = byDay.get(day) ?? [];
         const holiday = vietnamHoliday(day);
         const firstRow = index < 7;
+        const birthday = isBirthday(day, ctx.birthDate);
         const inMonth = day.slice(0, 7) === month;
         const isToday = day === ctx.today;
-        const limit = capacity(firstRow);
-        const shown = items.length > limit ? items.slice(0, limit - 1) : items;
+        const slots = capacity(firstRow);
+        const compactBirthday = birthday && slots === 1 && items.length > 0;
+        const limit = birthday && !compactBirthday ? slots - 1 : slots;
+        const shown = items.length > limit ? items.slice(0, Math.max(0, limit - 1)) : items;
         const hidden = items.length - shown.length;
         const isFirstOfMonth = day.endsWith("-01");
         return (
@@ -605,8 +635,14 @@ function MonthGrid({
                 {isFirstOfMonth
                   ? formatDate(day, { day: "numeric", month: "short" })
                   : Number(day.slice(8, 10))}
+                {compactBirthday && (
+                  <span className="ml-1" title={t.birthday} aria-label={t.birthday} role="img">
+                    <Cake size={15} aria-hidden="true" />
+                  </span>
+                )}
               </button>
             </div>
+            {birthday && !compactBirthday && <BirthdayBadge label={t.birthday} />}
             {shown.map((task) => (
               <CalendarItem key={task.id} task={task} ctx={ctx} />
             ))}
@@ -707,6 +743,7 @@ function WeekGrid({
               >
                 {Number(day.slice(8, 10))}
               </button>
+              {isBirthday(day, ctx.birthDate) && <BirthdayBadge label={t.birthday} />}
               {holiday ? (
                 <span
                   className="max-w-full truncate rounded-md bg-danger/12 px-2 py-1 text-[10px] font-medium text-danger"
@@ -768,6 +805,7 @@ function DayAgenda({
         <p className="text-sm text-text-secondary">
           {c.taskCount(tasks.length)} · {relativeDayLabel(date, ctx.today)}
         </p>
+        {isBirthday(date, ctx.birthDate) && <BirthdayBadge label={t.birthday} />}
         {holiday ? (
           <span className="rounded-md bg-danger/12 px-2 py-1 text-xs font-medium text-danger">
             {holiday.name[activeLanguage()]}
