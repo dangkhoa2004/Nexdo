@@ -84,7 +84,7 @@ export const TaskRow = memo(function TaskRow({
         round
         title={task.title}
         due={due}
-        disabled={task.historical}
+        disabled={task.historical && !task.reopenable}
         checked={completed}
         onChange={() => {
           onToggleComplete(task);

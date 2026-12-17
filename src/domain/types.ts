@@ -101,6 +101,8 @@ export interface Task {
   repeatInstance?: boolean;
   /** Read-only entry from the completion log, independent of the active series. */
   historical?: boolean;
+  /** A history row for the series' latest finished occurrence: unticking it undoes that completion. */
+  reopenable?: boolean;
   /** How many recurring occurrences have been completed so far. */
   occurrenceCount: number;
   tags: string[];

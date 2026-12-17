@@ -104,6 +104,7 @@ export class TaskRepository {
           .map((task) => ({
             ...toTask(task),
             ...(task.historical ? { historical: true } : {}),
+            ...(task.reopenable ? { reopenable: true } : {}),
           })),
       ),
     );
@@ -186,11 +187,51 @@ export class TaskRepository {
   /** Changes status for one task, with recurrence and completion-log semantics. */
   async setStatus(id: string, status: TaskStatus): Promise<Task> {
     const stored = await this.store.mutate((doc) => {
+      if (id.startsWith(HISTORY_PREFIX) && status !== "completed") {
+        return this.reopenOccurrence(doc, id);
+      }
       const task = requireTask(doc, id);
       this.applyStatus(doc, task, status);
       return task;
     });
     return toTask(stored);
+  }
+
+  /**
+   * Unticks the latest finished occurrence of a recurring task: its completion is removed, the
+   * series goes back to that occurrence's date and its subtasks return to how they were.
+   * Older occurrences cannot be reopened, since later ones were already finished after them.
+   */
+  private reopenOccurrence(doc: NexdoDocument, historyId: string): StoredTask {
+    const entryId = historyId.slice(HISTORY_PREFIX.length);
+    const index = doc.completions.findIndex((c) => c.id === entryId);
+    const entry = doc.completions[index];
+    const row = historyEntry(doc, historyId);
+    const task = entry?.taskId ? doc.tasks.find((t) => t.id === entry.taskId) : undefined;
+    if (!entry || !row || !task) throw new NotFoundError(`Task ${historyId} does not exist.`);
+    const latest = doc.completions.findLastIndex((c) => c.taskId === task.id);
+    if (latest !== index) {
+      throw new TaskValidationError("Only the latest finished occurrence can be reopened.", {});
+    }
+    const stamp = this.iso();
+    doc.completions.splice(index, 1);
+    task.dueDate = row.dueDate;
+    task.status = "todo";
+    task.completedAt = null;
+    task.occurrenceCount = Math.max(0, task.occurrenceCount - 1);
+    task.updatedAt = stamp;
+    if (task.reminder && task.dueDate) {
+      task.reminder = reminderFor(task.dueDate, task.dueTime, task.reminder.offsetMinutes, null);
+    }
+    const snapshot = entry.subtasks ?? [];
+    [...task.subtasks].sort(byManualOrder).forEach((sub, i) => {
+      const was = snapshot[i];
+      if (was && was.title === sub.title && sub.completed !== was.completed) {
+        sub.completed = was.completed;
+        sub.updatedAt = stamp;
+      }
+    });
+    return task;
   }
 
   /** All tasks change or none do. */
@@ -833,14 +874,16 @@ function compareTagNames(a: string, b: string): number {
 function tasksForList(
   doc: NexdoDocument,
   query: TaskQuery,
-): (StoredTask & { historical?: boolean })[] {
+): (StoredTask & { historical?: boolean; reopenable?: boolean })[] {
   if (!query.includeHistory && !query.planDay) return doc.tasks;
   const pinned = new Set(doc.myDay.filter((e) => e.day === query.planDay).map((e) => e.taskId));
   const tasks = new Map<string, StoredTask & { historical?: boolean }>(
     doc.tasks.map((task) => [task.id, task]),
   );
-  const history: (StoredTask & { historical: true })[] = [];
+  const history: (StoredTask & { historical: true; reopenable?: boolean })[] = [];
   const previous = new Map<string, string>();
+  const latestEntry = new Map<string, string>();
+  for (const entry of doc.completions) if (entry.taskId) latestEntry.set(entry.taskId, entry.id);
   for (const entry of doc.completions) {
     const task = entry.taskId && tasks.get(entry.taskId);
     if (!task) continue;
@@ -879,6 +922,7 @@ function tasksForList(
       ...task,
       id: `${HISTORY_PREFIX}${entry.id}`,
       historical: true,
+      ...(latestEntry.get(task.id) === entry.id ? { reopenable: true } : {}),
       dueDate: day,
       status: "completed",
       completedAt: entry.completedAt,
