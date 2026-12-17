@@ -33,10 +33,33 @@ pub fn set_background_memory(app: &AppHandle, background: bool) {
     });
 }
 
+// Windows can report an iconic rectangle (e.g. 144x19) while minimizing to the tray.
+// Never reuse that rectangle as the normal window size, including on older installations.
+pub fn repair_main_bounds(app: &AppHandle) -> tauri::Result<()> {
+    let Some(window) = app.get_webview_window("main") else {
+        return Ok(());
+    };
+    let Some(config) = app.config().app.windows.iter().find(|w| w.label == "main") else {
+        return Ok(());
+    };
+    if window.is_minimized()? || window.is_maximized()? || window.is_fullscreen()? {
+        return Ok(());
+    }
+    let size = window.inner_size()?.to_logical::<f64>(window.scale_factor()?);
+    if size.width.round() < config.min_width.unwrap_or_default()
+        || size.height.round() < config.min_height.unwrap_or_default()
+    {
+        window.set_size(tauri::LogicalSize::new(config.width, config.height))?;
+        window.center()?;
+    }
+    Ok(())
+}
+
 /// Restores, shows and focuses the main window (used by tray, shortcut and second launches).
 pub fn show_main(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
+        let _ = repair_main_bounds(app);
         let _ = window.show();
         let _ = window.set_focus();
     }

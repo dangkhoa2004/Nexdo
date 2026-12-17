@@ -67,6 +67,17 @@ fn data_location(state: State<'_, AppState>) -> String {
 }
 
 #[tauri::command]
+fn minimize_main(window: tauri::WebviewWindow, state: State<'_, AppState>) -> Result<(), String> {
+    // Hide directly so the state plugin keeps the last normal bounds.
+    if state.minimize_to_tray.load(Ordering::Relaxed) {
+        window.hide()
+    } else {
+        window.minimize()
+    }
+    .map_err(|err| err.to_string())
+}
+
+#[tauri::command]
 fn set_window_behavior(state: State<'_, AppState>, close_to_tray: bool, minimize_to_tray: bool) {
     state.close_to_tray.store(close_to_tray, Ordering::Relaxed);
     state.minimize_to_tray.store(minimize_to_tray, Ordering::Relaxed);
@@ -146,6 +157,7 @@ pub fn run() {
                     message: Some("Not registered yet.".to_string()),
                 }),
             });
+            let _ = window::repair_main_bounds(app.handle());
             window::install_tray(app.handle())?;
             register_quick_add(app.handle());
             Ok(())
@@ -160,6 +172,9 @@ pub fn run() {
             match event {
                 #[cfg(windows)]
                 WindowEvent::Focused(focused) => {
+                    if *focused {
+                        let _ = window::repair_main_bounds(window.app_handle());
+                    }
                     window::set_background_memory(window.app_handle(), !*focused);
                 }
                 WindowEvent::CloseRequested { api, .. } => {
@@ -193,6 +208,7 @@ pub fn run() {
             shell::open_link,
             shell::reveal_link,
             attachments::attachment_reveal,
+            minimize_main,
             set_window_behavior,
             shortcut_status,
             show_main_window,

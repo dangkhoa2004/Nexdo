@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { cn } from "@/lib/cn";
 import { isTauriHost } from "@/infrastructure/tauri/platform";
 import { APP_NAME } from "@/domain/profile";
@@ -72,7 +73,7 @@ export function TitleBar({ title = APP_NAME }: { title?: string }) {
         await new Promise<void>((resolve) => window.setTimeout(resolve, 180));
       }
       const win = await importWindow();
-      if (kind === "minimize") await win.minimize();
+      if (kind === "minimize") await invoke("minimize_main");
       else if (kind === "close") await win.close();
       else {
         await win.toggleMaximize();
