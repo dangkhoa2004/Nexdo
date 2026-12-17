@@ -93,6 +93,10 @@ export interface Task {
   startDate: string | null;
   reminder: ReminderState | null;
   recurrence: RecurrenceRule | null;
+  /** The date the rule is anchored on (the first due date); needed to find later occurrences. */
+  recurrenceAnchor?: string | null;
+  /** Set on a calendar copy of a repeating task for a later occurrence that is not stored. */
+  repeatInstance?: boolean;
   /** How many recurring occurrences have been completed so far. */
   occurrenceCount: number;
   tags: string[];

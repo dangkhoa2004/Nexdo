@@ -99,6 +99,31 @@ function findMonthlyIdx(interval: number, anchor: string, start: number): number
   return start; // unreachable: at most one month step is needed
 }
 
+/**
+ * Every occurrence of a rule whose stored due date is `dueDate` and that falls between `from` and
+ * `to` (inclusive). The stored date is included when it is in range; later ones are computed.
+ */
+export function occurrencesInRange(
+  rule: RecurrenceRule,
+  anchor: string,
+  dueDate: string,
+  from: string,
+  to: string,
+): string[] {
+  const out: string[] = [];
+  if (dueDate >= from && dueDate <= to) out.push(dueDate);
+  // Start just before the window (or at the stored date, when that is later) so the walk
+  // covers only the window.
+  let cursor = dueDate >= from ? dueDate : dateFromIndex(dayIndex(from) - 1);
+  for (let guard = 0; guard < 1000; guard++) {
+    const next = nextOccurrence(rule, anchor, cursor);
+    if (next === null || next > to) break;
+    if (next >= from) out.push(next);
+    cursor = next;
+  }
+  return out;
+}
+
 export interface CompletionAdvance {
   /** Next due date, or null if the recurrence has ended and the task should stop recurring. */
   nextDueDate: string | null;

@@ -49,6 +49,8 @@ export function CalendarTaskMenu({
 }) {
   const t = useMessages(messages);
   const done = task.status === "completed";
+  // A later occurrence has no stored record: completing it would act on the next real one.
+  const showDone = !task.repeatInstance;
   return (
     <ContextMenuPrimitive.Root modal={false}>
       <ContextMenuPrimitive.Trigger asChild>{children}</ContextMenuPrimitive.Trigger>
@@ -67,13 +69,15 @@ export function CalendarTaskMenu({
               actions.onOpen(task.id);
             }}
           />
-          <Item
-            icon={done ? RotateCcw : CircleCheck}
-            label={done ? t.reopen : t.complete}
-            onSelect={() => {
-              actions.onToggleDone(task);
-            }}
-          />
+          {showDone ? (
+            <Item
+              icon={done ? RotateCcw : CircleCheck}
+              label={done ? t.reopen : t.complete}
+              onSelect={() => {
+                actions.onToggleDone(task);
+              }}
+            />
+          ) : null}
           <Item
             icon={Copy}
             label={t.duplicate}

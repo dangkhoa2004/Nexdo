@@ -15,7 +15,7 @@
 ## Recurrence
 
 - Daily, every N days, weekly (chosen weekdays), weekdays, monthly, and custom (every N days). Optional end date.
-- One record per recurring task. Completing an occurrence advances the due date to the next occurrence after the later of the completed date and today, so missed occurrences are skipped rather than queued.
+- One record per recurring task. Completing an occurrence advances the due date to the next occurrence after the later of the completed date and today, so missed occurrences are skipped rather than queued. Future occurrences are shown on the calendar without being stored.
 - Monthly rules return to the anchor day (e.g. 31st) when a month has enough days, and clamp to month end otherwise.
 - Editing the rule re-anchors it to the saved due date.
 - Subtasks reset when an occurrence is completed.

@@ -120,6 +120,21 @@ describe("app UI", () => {
     });
   });
 
+  it("shows every occurrence of a weekly task on the month calendar", async () => {
+    await renderApp("/calendar?view=month&date=2026-12-01", async (repos) => {
+      await repos.tasks.create(
+        taskInput({
+          title: "Repeat English",
+          dueDate: "2026-12-17",
+          recurrence: { frequency: "weekly", interval: 1, weekdays: [4, 6], endDate: null },
+        }),
+      );
+    });
+    // The five-week grid for December 2026 ends on 3 January: Thursdays and Saturdays on
+    // 17, 19, 24, 26 and 31 December, and 2 January.
+    expect(await screen.findAllByText("Repeat English")).toHaveLength(6);
+  });
+
   it("restores a deleted task from the trash", async () => {
     let taskId = "";
     const ctx = await renderApp("/trash", async (repos) => {

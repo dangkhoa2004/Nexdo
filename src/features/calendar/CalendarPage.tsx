@@ -14,6 +14,7 @@ import { CalendarTaskMenu, type CalendarTaskActions } from "./CalendarTaskMenu";
 import { taskMessages } from "@/features/tasks/messages";
 import { useSettings } from "@/hooks/use-settings";
 import { addDays, isDateOnly, weekdayOf } from "@/domain/calendar-date";
+import { occurrencesInRange } from "@/domain/recurrence";
 import { compareDue, isOverdue } from "@/domain/task-rules";
 import { TaskForm } from "@/features/tasks/TaskForm";
 import { DetailAside } from "@/components/layout/DetailAside";
@@ -152,7 +153,10 @@ export function CalendarPage() {
   const [creating, setCreating] = useState<string | null>(null);
 
   const range = useMemo(() => visibleRange(mode, anchor, weekStart), [mode, anchor, weekStart]);
-  const query: TaskQuery = useMemo(() => ({ dueFrom: range.from, dueTo: range.to }), [range]);
+  const query: TaskQuery = useMemo(
+    () => ({ dueFrom: range.from, dueTo: range.to, includeRecurring: true }),
+    [range],
+  );
   const { data: tasks, isPending } = useTasks(query, { keepPrevious: true });
 
   // Which way the shown range moved, so the grid slides in from that side. Updated during render
@@ -177,15 +181,31 @@ export function CalendarPage() {
 
   const byDay = useMemo(() => {
     const map = new Map<string, Task[]>();
+    const add = (day: string, item: Task) => {
+      const list = map.get(day) ?? [];
+      list.push(item);
+      map.set(day, list);
+    };
     for (const task of tasks ?? []) {
       if (!task.dueDate || task.status === "cancelled") continue;
-      const list = map.get(task.dueDate) ?? [];
-      list.push(task);
-      map.set(task.dueDate, list);
+      if (!task.recurrence || !task.recurrenceAnchor) {
+        add(task.dueDate, task);
+        continue;
+      }
+      // A repeating task shows every occurrence in the visible range; only the stored one is real.
+      for (const day of occurrencesInRange(
+        task.recurrence,
+        task.recurrenceAnchor,
+        task.dueDate,
+        range.from,
+        range.to,
+      )) {
+        add(day, day === task.dueDate ? task : { ...task, dueDate: day, repeatInstance: true });
+      }
     }
     for (const list of map.values()) list.sort(compareCalendarItems);
     return map;
-  }, [tasks]);
+  }, [tasks, range]);
 
   // Page turns that are on their way to the URL. Fast scrolling sends several wheel events before
   // the page re-renders, so each turn counts from the last target, not from the shown date.
@@ -806,7 +826,7 @@ function CalendarItem({
       <CalendarTaskMenu task={task} actions={ctx.actions}>
         <button
           type="button"
-          draggable
+          draggable={!task.repeatInstance}
           onDragStart={(e) => {
             e.dataTransfer.effectAllowed = "move";
             e.dataTransfer.setData(DRAG_TYPE, task.id);
@@ -845,7 +865,7 @@ function CalendarItem({
     <CalendarTaskMenu task={task} actions={ctx.actions}>
       <button
         type="button"
-        draggable
+        draggable={!task.repeatInstance}
         onDragStart={(e) => {
           e.dataTransfer.effectAllowed = "move";
           e.dataTransfer.setData(DRAG_TYPE, task.id);

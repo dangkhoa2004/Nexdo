@@ -33,6 +33,11 @@ import type { DataStore } from "../storage/data-store";
 import type { NexdoDocument, StoredRecurrence, StoredTask } from "../storage/document";
 
 export interface TaskQuery {
+  /**
+   * Also return repeating tasks whose stored due date is before dueFrom: their later occurrences
+   * can fall inside the window. The calendar expands them; other lists must not.
+   */
+  includeRecurring?: boolean;
   statuses?: readonly TaskStatus[];
   /** undefined = any project, null = Inbox (no project), string = that project. */
   projectId?: string | null;
@@ -70,7 +75,10 @@ export class TaskRepository {
               const inDescription = (t.description ?? "").toLowerCase().includes(needle);
               if (!inTitle && !inDescription) return false;
             }
-            if (query.dueFrom && (t.dueDate === null || t.dueDate < query.dueFrom)) return false;
+            if (query.dueFrom && (t.dueDate === null || t.dueDate < query.dueFrom)) {
+              const repeating = query.includeRecurring && t.recurrence !== null;
+              if (!repeating) return false;
+            }
             if (query.dueTo && (t.dueDate === null || t.dueDate > query.dueTo)) return false;
             if (ids && !ids.has(t.id)) return false;
             return true;
@@ -722,6 +730,7 @@ function toTask(t: StoredTask): Task {
     startDate: t.startDate,
     reminder: t.reminder ? { ...t.reminder } : null,
     recurrence: t.recurrence ? ruleOf(t.recurrence) : null,
+    recurrenceAnchor: t.recurrence?.anchorDate ?? null,
     occurrenceCount: t.occurrenceCount,
     tags: [...t.tags].sort(compareTagNames),
     subtaskTotal: t.subtasks.length,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advanceAfterCompletion, nextOccurrence } from "@/domain/recurrence";
+import { advanceAfterCompletion, nextOccurrence, occurrencesInRange } from "@/domain/recurrence";
 import type { RecurrenceRule } from "@/domain/types";
 
 const rule = (over: Partial<RecurrenceRule>): RecurrenceRule => ({
@@ -89,5 +89,31 @@ describe("advanceAfterCompletion (missed occurrences are skipped, not backfilled
     expect(
       advanceAfterCompletion(r, "2026-03-10", "2026-03-10", "2026-03-10").nextDueDate,
     ).toBeNull();
+  });
+});
+
+describe("occurrencesInRange", () => {
+  it("lists every Thursday and Saturday of a month, including the stored one", () => {
+    const weekly = rule({ frequency: "weekly", weekdays: [4, 6] });
+    expect(
+      occurrencesInRange(weekly, "2026-12-17", "2026-12-17", "2026-12-01", "2026-12-31"),
+    ).toEqual(["2026-12-17", "2026-12-19", "2026-12-24", "2026-12-26", "2026-12-31"]);
+  });
+
+  it("finds occurrences after a stored date that is before the window", () => {
+    const weekly = rule({ frequency: "weekly", weekdays: [4, 6] });
+    expect(
+      occurrencesInRange(weekly, "2026-12-17", "2026-12-17", "2027-01-01", "2027-01-10"),
+    ).toEqual(["2027-01-02", "2027-01-07", "2027-01-09"]);
+  });
+
+  it("returns nothing before the stored date or after the rule ends", () => {
+    const weekly = rule({ frequency: "weekly", weekdays: [4, 6], endDate: "2026-12-20" });
+    expect(
+      occurrencesInRange(weekly, "2026-12-17", "2026-12-17", "2026-12-01", "2026-12-16"),
+    ).toEqual([]);
+    expect(
+      occurrencesInRange(weekly, "2026-12-17", "2026-12-17", "2026-12-18", "2026-12-31"),
+    ).toEqual(["2026-12-19"]);
   });
 });
