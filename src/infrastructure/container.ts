@@ -51,7 +51,7 @@ export async function bootStorage(file: DataFile | null = null): Promise<BootRes
   if (source === null) {
     if (!isTauriHost()) {
       throw new Error(
-        "Nexdo must run inside the desktop app. Open it with `npm run tauri dev`, not in a browser tab.",
+        "Nexdo must run inside the desktop app. Open it with `pnpm tauri dev`, not in a browser tab.",
       );
     }
     source = new TauriDataFile();

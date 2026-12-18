@@ -3,7 +3,7 @@
   "configurations": [
     {
       "name": "nexdo-web",
-      "runtimeExecutable": "npm",
+      "runtimeExecutable": "pnpm",
       "runtimeArgs": ["run", "dev"],
       "port": 1420
     }

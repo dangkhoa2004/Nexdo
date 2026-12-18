@@ -75,7 +75,8 @@ export function ReminderScheduler() {
 
     const unsubscribe = qc.getQueryCache().subscribe((event) => {
       // Observer changes (typing, navigation, hover) do not change deadlines.
-      if (event.type !== "updated" || event.query.queryKey[0] !== "tasks") return;
+      const [head] = event.query.queryKey as unknown[];
+      if (event.type !== "updated" || head !== "tasks") return;
       if (event.action.type !== "invalidate" && event.action.type !== "success") return;
       clearTimeout(debounce);
       debounce = setTimeout(() => void check(), DEBOUNCE_MS);

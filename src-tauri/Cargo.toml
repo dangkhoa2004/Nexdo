@@ -35,6 +35,9 @@ winreg = "0.56"
 webview2-com = "0.39"
 windows-core = "0.62"
 
+[profile.dev]
+incremental = false
+
 [profile.release]
 codegen-units = 1
 lto = true

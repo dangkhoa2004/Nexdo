@@ -27,7 +27,7 @@ function createFlake(width: number, height: number, sprites: HTMLCanvasElement[]
     drift: 6 + Math.random() * 14,
     phase: Math.random() * Math.PI * 2,
     alpha: 0.75 + Math.random() * 0.25,
-    sprite: sprites[Math.floor(Math.random() * sprites.length)]!,
+    sprite: sprites[Math.floor(Math.random() * sprites.length)] as HTMLCanvasElement,
   };
 }
 

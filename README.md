@@ -79,17 +79,17 @@ Requirements: Windows 10 or 11, [Node.js](https://nodejs.org/) 20 or later,
 ```powershell
 git clone https://github.com/dangkhoa2004/Nexdo.git
 cd Nexdo
-npm install
-npm run tauri dev      # run the app with hot reload
-npm run tauri build    # build the installers in src-tauri\target\release\bundle
+pnpm install
+pnpm tauri dev      # run the app with hot reload
+pnpm tauri build    # build the installers in src-tauri\target\release\bundle
 ```
 
 Checks:
 
 ```powershell
-npm run typecheck
-npm run lint
-npm test
+pnpm typecheck
+pnpm lint
+pnpm test
 cd src-tauri; cargo test
 ```
 
