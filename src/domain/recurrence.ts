@@ -1,5 +1,5 @@
 /**
- * Recurrence model (documented in docs/FEATURES.md).
+ * Recurrence model.
  *
  * - A recurring task is ONE record. Its due date is advanced to the next occurrence when an
  *   occurrence is completed. Future instances are never materialised, so no unbounded

@@ -1,7 +1,7 @@
 /**
  * The Nexdo data file: one JSON document holding everything the user creates.
  *
- * Shape (see docs/DATA_STORAGE.md):
+ * Shape:
  *   { format: "nexdo", version, savedAt, projects, tasks, myDay, focusSessions, completions,
  *     settings, state }
  *

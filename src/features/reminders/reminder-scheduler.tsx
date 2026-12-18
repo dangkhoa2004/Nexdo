@@ -17,7 +17,7 @@ const MAX_WAIT_MS = 60 * 60 * 1000;
 const DEBOUNCE_MS = 300;
 
 /**
- * Local reminder scheduler (see docs/FEATURES.md, "Reminders").
+ * Local reminder scheduler.
  *
  * Strategy: a single timer is armed for the earliest pending fire time, capped at one hour.
  * It is also re-checked when the window regains focus and when task data changes. Reminders are

@@ -1,7 +1,7 @@
 /**
  * Core domain types. These are framework-free and shared by every layer.
  *
- * Date/time conventions (see docs/DATA_STORAGE.md):
+ * Date/time conventions:
  * - Absolute instants (createdAt, updatedAt, completedAt, reminder fire times, session times)
  *   are UTC ISO-8601 strings ending in "Z".
  * - Date-only values (dueDate, startDate, My Day day, recurrence endDate) are local calendar
