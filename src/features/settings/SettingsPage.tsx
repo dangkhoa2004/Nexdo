@@ -45,6 +45,7 @@ import { common, errorText } from "@/i18n/common";
 import { LANGUAGE_NAMES } from "@/i18n/core";
 import { useMessages } from "@/i18n/react";
 import { settingsMessages } from "./messages";
+import { isTouchOS } from "@/hooks/use-phone";
 
 export function SettingsPage() {
   const { data: settings, isPending } = useSettings();
@@ -68,7 +69,7 @@ function SettingsForm({ settings }: { settings: AppSettings }) {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-6 overflow-y-auto px-8 py-7">
+    <div className="flex h-full min-h-0 flex-col gap-6 overflow-x-hidden overflow-y-auto px-4 py-5 sm:px-8 sm:py-7">
       <PageHeader title={t.title} subtitle={t.subtitle} />
 
       <ProfileSection />
@@ -139,27 +140,32 @@ function SettingsForm({ settings }: { settings: AppSettings }) {
       </Section>
 
       <Section title={t.general} description={t.generalBody}>
-        <LaunchAtStartupRow
-          enabled={settings.launchAtStartup}
-          onChange={(launchAtStartup) => {
-            put({ launchAtStartup });
-          }}
-        />
-        <ToggleRow
-          label={t.minimizeToTray}
-          checked={settings.minimizeToTray}
-          onChange={(minimizeToTray) => {
-            put({ minimizeToTray });
-          }}
-        />
-        <ToggleRow
-          label={t.closeToTray}
-          checked={settings.closeToTray}
-          onChange={(closeToTray) => {
-            put({ closeToTray });
-          }}
-          hint={t.closeToTrayHint}
-        />
+        {/* Autostart, tray and global shortcut only exist on desktop. */}
+        {!isTouchOS && (
+          <>
+            <LaunchAtStartupRow
+              enabled={settings.launchAtStartup}
+              onChange={(launchAtStartup) => {
+                put({ launchAtStartup });
+              }}
+            />
+            <ToggleRow
+              label={t.minimizeToTray}
+              checked={settings.minimizeToTray}
+              onChange={(minimizeToTray) => {
+                put({ minimizeToTray });
+              }}
+            />
+            <ToggleRow
+              label={t.closeToTray}
+              checked={settings.closeToTray}
+              onChange={(closeToTray) => {
+                put({ closeToTray });
+              }}
+              hint={t.closeToTrayHint}
+            />
+          </>
+        )}
         <Row label={t.startPage}>
           <Select
             value={settings.startPage}
@@ -176,7 +182,7 @@ function SettingsForm({ settings }: { settings: AppSettings }) {
             ))}
           </Select>
         </Row>
-        <ShortcutRow />
+        {!isTouchOS && <ShortcutRow />}
       </Section>
 
       <Section title={t.tasks} description={t.tasksBody}>
@@ -306,7 +312,8 @@ function SettingsForm({ settings }: { settings: AppSettings }) {
         />
       </Section>
 
-      <DataSection />
+      {/* Show in folder and backup are desktop only. */}
+      {!isTouchOS && <DataSection />}
 
       <Section title={t.about} description={t.aboutBody}>
         <Row label={t.application}>
@@ -510,7 +517,7 @@ function Section({
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-6 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
       <span className="text-sm text-text-primary">{label}</span>
       {children}
     </div>
@@ -531,8 +538,8 @@ function ToggleRow({
   disabled?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between gap-6 py-3">
-      <div>
+    <div className="flex items-center justify-between gap-4 py-3 sm:gap-6">
+      <div className="min-w-0">
         <span className="text-sm text-text-primary">{label}</span>
         {hint ? <p className="text-xs text-text-muted">{hint}</p> : null}
       </div>
