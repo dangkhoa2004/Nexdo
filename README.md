@@ -13,7 +13,7 @@ An offline-first to-do list, daily planner and calendar for Windows 11.
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4)
 ![Built with Tauri](https://img.shields.io/badge/built%20with-Tauri%202-24c8db)
 
-[Download](https://github.com/dangkhoa2004/Nexdo/releases/latest) · [Features](#features) · [Build from source](#build-from-source) · [Tiếng Việt](#tiếng-việt)
+[Download](https://github.com/dangkhoa2004/Nexdo/releases/latest) · [Features](#features) · [Your data](#your-data) · [Build from source](#build-from-source) · [Tiếng Việt](#tiếng-việt)
 
 </div>
 
@@ -55,8 +55,8 @@ yourself.
 
 1. Download `Nexdo_x.y.z_x64-setup.exe` from the [latest release](https://github.com/dangkhoa2004/Nexdo/releases/latest).
 2. Run it. It installs for your Windows user only and does not need administrator rights.
-3. The installer is not code-signed, so Windows SmartScreen may warn you. Choose **More info → Run
-   anyway** if you trust this download.
+3. The installer is **not code-signed**, so Windows SmartScreen may warn you. Choose
+   **More info → Run anyway** if you trust this download.
 
 Nexdo needs Microsoft Edge WebView2, which is already part of Windows 11. On older systems the
 installer downloads it.
@@ -65,14 +65,22 @@ An `.msi` package is also attached to each release for managed installs.
 
 ## Your data
 
-Everything is saved in `%APPDATA%\com.nexdo.app\nexdo-data.json`; **Settings → Data** shows the
+Everything is saved in `%APPDATA%\com.nexdo.app\nexdo-data.json`. **Settings → Data** shows the
 path and has a button to open the folder. Every save keeps the previous version as a `.bak` file,
 and Nexdo falls back to it if the main file is damaged. Attachments are copied to the `attachments`
 folder next to it. Nexdo never sends your data anywhere.
 
+## Known limitations
+
+- Reminders fire only while Nexdo is running (it keeps running in the tray when you close the
+  window).
+- Data export, import and restore from a chosen backup are not available yet.
+- Clicking a notification brings Nexdo forward but does not open the task.
+- Windows only.
+
 ## Build from source
 
-Requirements: Windows 10 or 11, [Node.js](https://nodejs.org/) 20 or later,
+**Requirements:** Windows 10 or 11, [Node.js](https://nodejs.org/) 20+, [pnpm](https://pnpm.io),
 [Rust](https://rustup.rs/) (stable, MSVC) and the
 [Tauri prerequisites for Windows](https://tauri.app/start/prerequisites/).
 
@@ -103,24 +111,23 @@ cd src-tauri; cargo test
 | Dates     | date-fns, `Intl`                                                             |
 | Tests     | Vitest, Testing Library, `cargo test`                                        |
 
-## Documentation
+## Project layout
 
-- [Features in detail](docs/FEATURES.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Data storage](docs/DATA_STORAGE.md)
-- [Design system](docs/DESIGN_SYSTEM.md)
-- [Testing](docs/TESTING.md)
-- [Release notes and checklist](docs/RELEASE.md)
+```
+src/            React UI: app, components, features, domain, infrastructure, i18n
+src-tauri/      Rust backend (Tauri app)
+scripts/        build helpers (Android build, icon generation)
+```
 
-## Known limitations
+## License
 
-- Reminders fire only while Nexdo is running (it keeps running in the tray when you close the
-  window).
-- Data export, import and restore from a chosen backup are not available yet.
-- Clicking a notification brings Nexdo forward but does not open the task.
-- Windows only.
+[MIT](LICENSE) © 2026 Cao Đăng Khoa
+
+---
 
 ## Tiếng Việt
+
+**Nexdo — Bước tiếp theo, đơn giản hơn.**
 
 Nexdo là ứng dụng quản lý công việc, lập kế hoạch trong ngày và lịch cho Windows 11, chạy hoàn toàn
 trên máy của bạn: không cần tài khoản, không đồng bộ đám mây, không thu thập dữ liệu.
@@ -135,7 +142,3 @@ trên máy của bạn: không cần tài khoản, không đồng bộ đám mâ
 [Releases](https://github.com/dangkhoa2004/Nexdo/releases/latest) và chạy. Bộ cài chưa được ký số
 nên Windows có thể cảnh báo: chọn **More info → Run anyway**. Dữ liệu nằm ở
 `%APPDATA%\com.nexdo.app\nexdo-data.json`.
-
-## License
-
-[MIT](LICENSE) © 2026 Cao Đăng Khoa
