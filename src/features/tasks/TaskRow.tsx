@@ -175,14 +175,14 @@ export const TaskRow = memo(function TaskRow({
         </div>
       </div>
       {expanded && hasSubtasks ? (
-        <SubtaskList taskId={task.id} readOnly={Boolean(task.historical)} />
+        <SubtaskList taskId={task.id} />
       ) : null}
     </div>
   );
 });
 
 /** The subtasks of one row, shown under it when the row is expanded. */
-function SubtaskList({ taskId, readOnly }: { taskId: string; readOnly: boolean }) {
+function SubtaskList({ taskId }: { taskId: string }) {
   const { data: subtasks = [] } = useSubtasks(taskId);
   const mutations = useSubtaskMutations(taskId);
   return (
@@ -192,7 +192,6 @@ function SubtaskList({ taskId, readOnly }: { taskId: string; readOnly: boolean }
           <CompletionCheckbox
             title={sub.title}
             checked={sub.completed}
-            disabled={readOnly}
             onChange={(completed) => {
               mutations.toggle.mutate({ id: sub.id, completed });
             }}

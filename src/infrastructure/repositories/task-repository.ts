@@ -120,6 +120,9 @@ export class TaskRepository {
     return Promise.resolve(
       this.store.read((doc) => {
         if (id.startsWith(HISTORY_PREFIX)) {
+          // A finished occurrence opens the live task, so its details and subtasks can be edited.
+          const live = liveTaskForHistory(doc, id);
+          if (live) return toTask(live);
           const entry = historyEntry(doc, id);
           return entry ? { ...toTask(entry), historical: true } : null;
         }
@@ -460,7 +463,7 @@ export class TaskRepository {
     return Promise.resolve(
       this.store.read((doc) => {
         const task = taskId.startsWith(HISTORY_PREFIX)
-          ? historyEntry(doc, taskId)
+          ? (liveTaskForHistory(doc, taskId) ?? historyEntry(doc, taskId))
           : doc.tasks.find((t) => t.id === taskId);
         if (!task) return [];
         return [...task.subtasks].sort(byManualOrder).map((s) => ({ ...s, taskId }));
@@ -949,6 +952,13 @@ const HISTORY_PREFIX = "history-";
 /** The read-only row for one finished occurrence, as the history lists show it. */
 function historyEntry(doc: NexdoDocument, id: string): StoredTask | null {
   return tasksForList(doc, { includeHistory: true }).find((t) => t.id === id) ?? null;
+}
+
+/** The live task a finished occurrence belongs to, or null when that task was deleted. */
+function liveTaskForHistory(doc: NexdoDocument, historyId: string): StoredTask | null {
+  const entry = doc.completions.find((c) => c.id === historyId.slice(HISTORY_PREFIX.length));
+  if (!entry?.taskId) return null;
+  return doc.tasks.find((t) => t.id === entry.taskId) ?? null;
 }
 
 function toTask(t: StoredTask): Task {

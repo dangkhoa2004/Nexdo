@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent, type WheelEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type ReactNode,
+  type WheelEvent,
+} from "react";
 import { useSearchParams } from "react-router";
 import { Cake, CalendarDays, ChevronLeft, ChevronRight, Clock, Plus } from "lucide-react";
 import { useProfile } from "@/hooks/use-profile";
@@ -152,6 +160,11 @@ interface DayDrag {
   overDay: string | null;
   start: (task: Task) => void;
   end: () => void;
+  /**
+   * Where an all-day bar would land in the day under the pointer: before the bar with this id,
+   * or after the last bar when null. Null overall when nothing is being reordered.
+   */
+  insert: { day: string; before: string | null } | null;
   /** Handlers for a day cell that accepts drops. */
   target: (day: string) => {
     onDragOver: (e: DragEvent) => void;
@@ -318,6 +331,7 @@ export function CalendarPage() {
   const dragging = useRef<Task | null>(null);
   const [dragged, setDragged] = useState<Task | null>(null);
   const [overDay, setOverDay] = useState<string | null>(null);
+  const [insertAt, setInsertAt] = useState<{ day: string; before: string | null } | null>(null);
 
   const ctx: ItemContext = {
     birthDate: profile?.birthDate,
@@ -344,6 +358,7 @@ export function CalendarPage() {
     drag: {
       occurrence: dragged,
       overDay,
+      insert: insertAt,
       start: (task) => {
         dragging.current = task;
         setDragged(task);
@@ -352,29 +367,52 @@ export function CalendarPage() {
         dragging.current = null;
         setDragged(null);
         setOverDay(null);
+        setInsertAt(null);
       },
       target: (day) => ({
         onDragOver: (e) => {
-          if (!dragging.current) return;
+          const task = dragging.current;
+          if (!task) return;
           e.preventDefault();
           e.dataTransfer.dropEffect = "move";
           if (overDay !== day) setOverDay(day);
+          if (!canReorderBar(task)) {
+            setInsertAt(null);
+            return;
+          }
+          const before = barBefore(e.currentTarget, e.clientY);
+          setInsertAt((prev) =>
+            prev?.day === day && prev.before === before ? prev : { day, before },
+          );
         },
         onDragLeave: (e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
             setOverDay((d) => (d === day ? null : d));
+            setInsertAt((prev) => (prev?.day === day ? null : prev));
           }
         },
         onDrop: (e) => {
           const task = dragging.current;
           if (!task) return;
           e.preventDefault();
+          const before = canReorderBar(task) ? barBefore(e.currentTarget, e.clientY) : undefined;
           dragging.current = null;
           setDragged(null);
           setOverDay(null);
-          if (task.dueDate && task.dueDate !== day) {
-            mutations.moveToDate.mutate({ id: task.id, from: task.dueDate, date: day });
-          }
+          setInsertAt(null);
+          const moved = task.dueDate !== day;
+          const order = before === undefined ? null : barOrder(byDay.get(day) ?? [], task, before);
+          // A failed save is already reported by the mutation cache, so the rejection is ignored here.
+          void (async () => {
+            if (task.dueDate && moved) {
+              await mutations.moveToDate.mutateAsync({
+                id: task.id,
+                from: task.dueDate,
+                date: day,
+              });
+            }
+            if (order) await mutations.reorder.mutateAsync(order);
+          })().catch(() => undefined);
         },
       }),
     },
@@ -645,9 +683,7 @@ function MonthGrid({
               </button>
             </div>
             {birthday && !compactBirthday && <BirthdayBadge label={t.birthday} />}
-            {shown.map((task) => (
-              <CalendarItem key={task.id} task={task} ctx={ctx} />
-            ))}
+            {withDropGap(shown, ctx, day)}
             {holiday ? (
               <span
                 className="truncate rounded-md bg-danger/12 px-2 py-1 text-[10px] font-medium text-danger"
@@ -907,6 +943,7 @@ function CalendarItem({
             ctx.onTask(task.id);
           }}
           title={task.title}
+          data-day-bar={task.id}
           aria-current={selected ? "true" : undefined}
           className={cn(
             shared,
@@ -973,12 +1010,71 @@ function CalendarItem({
 
 // ---- helpers ----------------------------------------------------------------------------------
 
-/** All-day tasks first (as bars, like Google Calendar), then by time. */
+/** All-day tasks first (as bars, like Google Calendar), then by time. Bars keep their dragged order. */
 function compareCalendarItems(a: Task, b: Task): number {
   if (completedLast(a, b)) return completedLast(a, b);
   if (!a.dueTime && b.dueTime) return -1;
   if (a.dueTime && !b.dueTime) return 1;
+  if (!a.dueTime && !b.dueTime) return a.sortOrder - b.sortOrder;
   return compareDue(a, b);
+}
+
+/** Only one-off all-day bars can be reordered inside a day; timed items keep their time order. */
+function canReorderBar(task: Task): boolean {
+  return !task.dueTime && !task.historical && !task.repeatInstance;
+}
+
+/** The id of the first all-day bar that starts below the pointer, or null for after the last. */
+function barBefore(cell: Element, y: number): string | null {
+  for (const bar of cell.querySelectorAll<HTMLElement>("[data-day-bar]")) {
+    const rect = bar.getBoundingClientRect();
+    if (y < rect.top + rect.height / 2) return bar.getAttribute("data-day-bar");
+  }
+  return null;
+}
+
+/**
+ * The day's bar order with the dragged task placed before `before`. Null when nothing changes.
+ * The dragged task may come from another day, so it is not expected in `dayTasks`.
+ */
+function barOrder(dayTasks: readonly Task[], task: Task, before: string | null): string[] | null {
+  if (before === task.id) return null;
+  const current = [...new Set(dayTasks.filter(canReorderBar).map((t) => t.id))];
+  const without = current.filter((id) => id !== task.id);
+  const at = before !== null && without.includes(before) ? without.indexOf(before) : without.length;
+  const next = [...without.slice(0, at), task.id, ...without.slice(at)];
+  const unchanged = next.length === current.length && next.every((id, i) => id === current[i]);
+  return unchanged ? null : next;
+}
+
+/** Empty space shown where a dragged bar will land. */
+function DropGap() {
+  return (
+    <div
+      aria-hidden="true"
+      className="h-[22px] shrink-0 rounded-md border border-dashed border-primary/60 bg-primary/10"
+    />
+  );
+}
+
+/** A day's items with the drop gap placed in the list, when a bar is being dragged over it. */
+function withDropGap(items: readonly Task[], ctx: ItemContext, day: string): ReactNode[] {
+  const gap = ctx.drag.insert?.day === day ? ctx.drag.insert.before : undefined;
+  if (gap === undefined) {
+    return items.map((task) => <CalendarItem key={task.id} task={task} ctx={ctx} />);
+  }
+  let placed = false;
+  const rows: ReactNode[] = [];
+  for (const task of items) {
+    const here = gap === null ? !task.dueTime : task.id === gap;
+    if (!placed && here) {
+      rows.push(<DropGap key="drop-gap" />);
+      placed = true;
+    }
+    rows.push(<CalendarItem key={task.id} task={task} ctx={ctx} />);
+  }
+  if (!placed) rows.push(<DropGap key="drop-gap" />);
+  return rows;
 }
 
 function firstOfMonth(date: string): string {
